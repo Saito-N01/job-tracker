@@ -60,19 +60,19 @@ class ApplicationController extends Controller
             Status::from($request->validated('status')),
         );
 
-        return $this->detail($application)->response()->setStatusCode(201);
+        return ApplicationResource::detail($application)->response()->setStatusCode(201);
     }
 
     public function show(Application $application): ApplicationResource
     {
-        return $this->detail($application);
+        return ApplicationResource::detail($application);
     }
 
     public function update(ApplicationRequest $request, Application $application): ApplicationResource
     {
         $application->update($request->validated());
 
-        return $this->detail($application);
+        return ApplicationResource::detail($application);
     }
 
     public function destroy(Application $application): Response
@@ -80,11 +80,6 @@ class ApplicationController extends Controller
         $application->delete();
 
         return response()->noContent();
-    }
-
-    private function detail(Application $application): ApplicationResource
-    {
-        return ApplicationResource::make($application->load(['activeHistories', 'histories']));
     }
 
     /**

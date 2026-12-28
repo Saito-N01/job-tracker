@@ -9,6 +9,12 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /** @mixin Application */
 class ApplicationResource extends JsonResource
 {
+    /** 1件の詳細。一覧と違い、取り消した分も含む全履歴を付ける。 */
+    public static function detail(Application $application): self
+    {
+        return self::make($application->load(['activeHistories', 'histories']));
+    }
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
