@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TransitionController;
 use App\Http\Middleware\RequireSession;
 use Illuminate\Support\Facades\Route;
 
@@ -30,5 +31,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/applications/{application}', [ApplicationController::class, 'show']);
         Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
         Route::delete('/applications/{application}', [ApplicationController::class, 'destroy']);
+        Route::post('/applications/{application}/transitions', [TransitionController::class, 'store']);
+        Route::post('/applications/{application}/undo', [TransitionController::class, 'undo']);
     });
 });
