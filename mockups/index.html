@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>デザイン案の比較</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",sans-serif;font-size:13px;line-height:1.5;font-feature-settings:"tnum"}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid #e0a100;outline-offset:2px}
+.switch{display:flex;gap:16px;flex-wrap:wrap;align-items:center;padding:8px 16px;background:#222;color:#fff}
+.switch div{display:flex;gap:4px;flex-wrap:wrap}
+.switch button{white-space:nowrap}
+.switch button{background:transparent;border:1px solid #666;color:#fff;padding:3px 12px;border-radius:3px}
+.switch button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+#app{min-height:calc(100vh - 46px);background:var(--bg);color:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{text-align:left;padding:7px 12px}
+.num{text-align:right}
+.st{display:inline-block;padding:0 8px;border-radius:2px;font-size:12px;background:var(--c);color:#fff}
+.btn{border:0;background:var(--accent);color:#fff;padding:7px 16px;border-radius:var(--r)}
+.btn:disabled{opacity:.4;cursor:default}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:18px}
+.wrap{white-space:normal;min-width:160px}
+
+/* A 求人票 */
+.A{--bg:#f3f5f8;--ink:#17233a;--accent:#1d4ed8;--line:#b9c3d3;--r:3px;--head:#17233a;--head-ink:#fff;--head-on:#7ea2ff;--th:#e4e9f2;--th2:#eef1f7;--best:#dfe9ff}
+.A header{display:flex;gap:28px;align-items:stretch;background:var(--head);color:var(--head-ink);padding:0 20px;overflow-x:auto;white-space:nowrap}
+.A header span{padding:11px 0;border-bottom:3px solid transparent}
+.A header .on{border-color:var(--head-on)}
+.A main{padding:20px}
+.A table{background:#fff;border:1px solid var(--line)}
+.A th,.A td{border:1px solid var(--line)}
+.A thead th{background:var(--th);font-weight:600}
+.A tbody th{background:var(--th2);font-weight:600;position:sticky;left:0;width:130px}
+.A .best{background:var(--best);font-weight:700;box-shadow:inset 3px 0 var(--accent)}
+
+/* 決定案の配色 */
+.A.D.t-green{--bg:#f3f6f4;--ink:#16261f;--accent:#0b6e4f;--line:#b7c7be;--head:#103b2e;--head-on:#7fd1ae;--th:#e1ebe5;--th2:#ecf3ef;--best:#d6eee1}
+.A.D.t-sumi{--bg:#f5f5f5;--ink:#1f2023;--accent:#b4371d;--line:#c6c6c9;--head:#232427;--head-on:#f0826a;--th:#e7e7e9;--th2:#efeff0;--best:#fbe3dd}
+.A.D.t-ai{--bg:#f5f5f5;--ink:#1f2023;--line:#c6c6c9;--head:#232427;--th:#e7e7e9;--th2:#efeff0;--accent:#2f4fb3;--head-on:#93aaf5;--best:#e1e7f8}
+.A.D.t-seiji{--bg:#f5f5f5;--ink:#1f2023;--line:#c6c6c9;--head:#232427;--th:#e7e7e9;--th2:#efeff0;--accent:#0b7275;--head-on:#5fd0c9;--best:#d9eeed}
+.A.D.t-sumire{--bg:#f5f5f5;--ink:#1f2023;--line:#c6c6c9;--head:#232427;--th:#e7e7e9;--th2:#efeff0;--accent:#6842ad;--head-on:#bda2f2;--best:#ebe3f8}
+.A.D.t-kincha{--bg:#f5f5f5;--ink:#1f2023;--line:#c6c6c9;--head:#232427;--th:#e7e7e9;--th2:#efeff0;--accent:#855800;--head-on:#f0bc3f;--best:#f7ebc9}
+.A.D.t-grape{--bg:#f6f4f7;--ink:#2a2030;--accent:#6f2c78;--line:#c9bdcf;--head:#3a1d42;--head-on:#d6a3e0;--th:#ebe4ee;--th2:#f2edf4;--best:#f0e0f3}
+.A.D.t-white{--bg:#fff;--ink:#14272b;--accent:#0a6c7e;--line:#c2d3d6;--head:#fff;--head-ink:#14272b;--head-on:#0a6c7e;--th:#e8f1f2;--th2:#f2f7f8;--best:#d5ecf0}
+.A.D.t-white header{border-bottom:1px solid var(--line)}
+
+/* B 分割ビュー */
+.B{--bg:#fff;--ink:#1c2422;--accent:#0f6b5c;--line:#dde3e1;--r:6px;display:grid;grid-template-columns:170px 1fr}
+.B nav{background:#10302b;color:#cfe3de;padding:16px 10px}
+.B nav p{padding:6px 10px;border-radius:6px}
+.B nav .on{background:#1d4a43;color:#fff}
+.B main{min-width:0}
+.B .split{display:grid;grid-template-columns:minmax(240px,340px) 1fr;min-height:100%}
+.B .list{border-right:1px solid var(--line)}
+.B .item{display:grid;grid-template-columns:auto 1fr auto;gap:0 10px;padding:9px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.B .item.cur{background:#e9f3f0}
+.B .item small{grid-column:2/4;color:#5b6b67}
+.B .detail,.B .cmp{padding:20px 24px}
+.B dl{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin-top:16px}
+.B dt{color:#5b6b67}
+.B .metric{margin-top:22px}
+.B .metric h2{font-size:13px;margin-bottom:6px}
+.B .row{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;padding:3px 0}
+.B .track{background:#eef2f1;height:14px}
+.B .fill{height:100%;background:#a9c4be}
+.B .row.best .fill{background:var(--accent)}
+.B .row.best b{color:var(--accent)}
+
+/* C 進行表 */
+.C{--bg:#f6f6f7;--ink:#26232b;--accent:#6b2d5c;--line:#e0dee4;--r:2px}
+.C header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:14px 24px;background:#fff;border-bottom:3px solid var(--accent)}
+.C main{padding:20px 24px}
+.C table{background:#fff}
+.C tr{border-bottom:1px solid var(--line)}
+.C .flow,.D .flow{display:grid;grid-template-columns:repeat(4,64px);font-size:11px;text-align:center}
+.C .flow i,.D .flow i{font-style:normal;border-top:4px solid var(--line);padding-top:3px;color:#aaa6b0}
+.C .flow i.done,.D .flow i.done{border-color:var(--accent);color:var(--ink)}
+.C .flow i.now,.D .flow i.now{font-weight:700}
+.C .flow.end i.done,.D .flow.end i.done{border-color:#8d8996}
+.C .scale{background:#fff;padding:14px 18px;margin-bottom:10px}
+.C .axis{position:relative;height:58px;margin:4px 40px 0;border-bottom:2px solid var(--line)}
+.C .pt{position:absolute;bottom:-7px;transform:translateX(-50%);text-align:center;white-space:nowrap;font-size:11px}
+.C .pt:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--accent);margin:2px auto 0}
+.C .pt.best:after{background:var(--accent)}
+.C .ends{display:flex;justify-content:space-between;color:#77727f;font-size:11px;margin-top:8px}
+
+.link{background:none;border:0;padding:0;font-weight:700;color:var(--accent);text-align:left}
+.sub,.danger{background:#fff;border:1px solid var(--line);padding:6px 14px;border-radius:var(--r)}
+.sub:disabled{opacity:.4;cursor:default}
+.danger{color:#b42318;border-color:#e3b1ac}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.D h2{font-size:14px;margin:18px 0 8px}
+.board{display:grid;grid-template-columns:repeat(5,minmax(170px,1fr));gap:10px;overflow-x:auto}
+.board section{background:var(--th);padding:8px;min-height:240px}
+.board h2{display:flex;justify-content:space-between;margin:0 0 8px}
+.board article{background:#fff;border:1px solid var(--line);border-left:4px solid;padding:8px 10px;margin-bottom:8px}
+.board select{width:100%;margin-top:6px}
+.empty{color:#6b7280}
+.panel{background:#fff;border:1px solid var(--line);padding:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.D .cols tbody th{position:static}
+.cols td{white-space:normal}
+textarea,input,select{font:inherit;border:1px solid var(--line);border-radius:var(--r);padding:6px 8px;background:#fff;color:inherit}
+input[type=checkbox]{padding:0}
+label{display:grid;gap:3px;font-weight:600}
+label textarea,label input,label select{font-weight:400;width:100%}
+.hist{list-style:none}
+.hist li{display:flex;gap:12px;padding:4px 0;border-bottom:1px solid var(--line)}
+.hist .undone{color:#6b7280;text-decoration:line-through}
+form{max-width:760px}
+fieldset{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:#fff;border:1px solid var(--line);padding:14px;margin-bottom:12px}
+legend{font-weight:700;background:#fff;padding:0 6px}
+.full{grid-column:1/-1}
+summary{cursor:pointer;font-weight:700;margin-bottom:8px}
+em{font-style:normal;font-size:11px;color:#b42318}
+small[data-err]{color:#b42318;font-weight:400}
+.D header button{background:none;border:0;border-bottom:3px solid transparent;color:var(--head-ink);padding:11px 0}
+.D header button.on{border-color:var(--head-on)}
+.notes{background:#fff;border-bottom:1px solid var(--line);padding:4px 20px}
+.notes>div{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}
+.notes .read{opacity:.6}
+.counts{display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border:1px solid var(--line)}
+.counts button{background:none;border:0;border-top:4px solid;border-right:1px solid var(--line);padding:8px 12px;text-align:left}
+.counts b{display:block;font-size:22px}
+.rate{background:#fff;border:1px solid var(--line);padding:0 16px 16px}
+.rate p b{font-size:36px;margin-right:12px}
+.meter{height:10px;background:var(--th)}.meter i{display:block;height:100%;background:var(--accent)}
+.login{max-width:380px;margin:24px auto;display:grid;gap:10px}
+.login .btn{padding:11px}
+.hint{color:#4b5563;font-size:12px}
+.signin{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
+@media(max-width:700px){
+  .counts{grid-template-columns:repeat(3,1fr)}
+  .D .plans,.D .plans tbody{display:block;white-space:normal}
+  .D .plans thead{display:none}
+  .D .plans tr{display:flex;flex-wrap:wrap;gap:2px 12px;padding:8px 12px;border-bottom:1px solid var(--line)}
+  .D .plans td{border:0;padding:0}
+  .D .plans td:nth-child(4){order:-1;width:100%}
+  .cols,fieldset{grid-template-columns:1fr}
+  .B{grid-template-columns:1fr}.B nav{display:flex;overflow-x:auto;white-space:nowrap;padding:8px}
+  .B .split{grid-template-columns:1fr}
+  .B .row{grid-template-columns:90px 1fr 80px}
+  .C .axis{margin:4px 30px 0}
+  .D .progress,.D .progress tbody{display:block;white-space:normal}
+  .D .progress thead{display:none}
+  .D .progress tr{display:grid;grid-template-columns:40px 1fr;border-bottom:1px solid var(--line)}
+  .D .progress td{grid-column:2;border:0;padding:4px 12px;text-align:left}
+  .D .progress td:first-child{grid-column:1;grid-row:1/6;padding-top:10px}
+  .D .progress td:nth-child(5):before{content:"年収（万円） "}
+}
+</style>
+</head>
+<body>
+<div class="switch">
+  <div id="vs" aria-label="デザイン案"></div>
+  <div id="ss" aria-label="画面"></div>
+  <div id="ts" aria-label="決定案の配色"></div>
+  <span>一覧で2〜4件を選ぶと比較できます（架空のデータ）</span>
+</div>
+<div id="app"></div>
+<script>
+const S={considering:['検討中','#6b7280'],screening:['書類選考','#a16207'],interviewing:['面接','#1d4ed8'],offered:['内定','#15803d'],closed:['終了','#9ca3af']};
+const D=[
+ {n:'株式会社あおば開発',p:'Webエンジニア',e:120,lo:400,hi:550,loc:'東京都品川区',w:'ハイブリッド',t:'正社員',h:125,o:20,tech:'Laravel, Vue',i:4,good:'教育制度がある',bad:'客先常駐の可能性',s:'interviewing',next:'1/8 一次面接'},
+ {n:'みなとシステムズ株式会社',p:'バックエンドエンジニア',e:45,lo:450,hi:600,loc:'大阪市北区',w:'フルリモート',t:'正社員',h:120,o:10,tech:'Next.js, Go, AWS',i:5,good:'自社サービス',bad:'少人数で教える余裕が不明',s:'screening',next:'1/6 書類結果'},
+ {n:'合同会社こかげテック',p:'プログラマー',e:12,lo:320,hi:480,loc:'横浜市西区',w:'出社',t:'正社員',h:null,o:30,tech:'PHP, jQuery',i:2,good:'未経験を歓迎',bad:'年間休日の記載なし',s:'considering',next:'-'},
+ {n:'株式会社しらさぎ情報',p:'Webエンジニア',e:800,lo:380,hi:520,loc:'東京都港区',w:'ハイブリッド',t:'契約社員',h:128,o:15,tech:'TypeScript, React',i:3,good:'休日が多い',bad:'契約社員スタート',s:'offered',next:'1/10 回答期限'},
+ {n:'ひばりソフト株式会社',p:'フロントエンドエンジニア',e:60,lo:400,hi:500,loc:'福岡市博多区',w:'フルリモート',t:'正社員',h:122,o:18,tech:'React, TypeScript',i:3,good:'コードレビュー文化',bad:'バックエンドは担当外',s:'closed',next:'-'}
+];
+const F=[['職種',d=>d.p],['従業員数',d=>d.e+'名'],['年収',d=>d.lo+'〜'+d.hi+'万円','hi',1],['勤務地',d=>d.loc],['働き方',d=>d.w],['雇用形態',d=>d.t],['年間休日',d=>d.h==null?'-':d.h+'日','h',1],['平均残業',d=>d.o+'時間/月','o',-1],['使用技術',d=>d.tech],['志望度',d=>'★'.repeat(d.i)+'☆'.repeat(5-d.i)],['良い点',d=>d.good],['気になる点',d=>d.bad],['状態',d=>badge(d.s)]];
+const M=[['年収の上限','hi',1,'万円'],['年間休日','h',1,'日'],['平均残業時間（少ないほど良い）','o',-1,'時間']];
+let theme='seiji',v='D',screen='一覧',sel=[0,1,3],cur=0;
+const badge=s=>`<span class="st" style="--c:${S[s][1]}">${S[s][0]}</span>`;
+const picked=()=>sel.map(i=>D[i]);
+const best=(ds,k,dir)=>{const a=ds.map(d=>d[k]).filter(x=>x!=null);return a.length?(dir>0?Math.max(...a):Math.min(...a)):null};
+const box=i=>`<input type="checkbox" data-sel="${i}" aria-label="${D[i].n}を比較に追加" ${sel.includes(i)?'checked':''} ${!sel.includes(i)&&sel.length>=4?'disabled':''}>`;
+const go=()=>`<button class="btn" data-screen="比較" ${sel.length<2?'disabled':''}>選んだ${sel.length}件を比較</button>`;
+const short=d=>d.n.replace(/株式会社|合同会社/,'');
+
+function compareTable(){const ds=picked();return `<div class="scroll"><table><thead><tr><th></th>${ds.map(d=>`<th>${d.n}</th>`).join('')}</tr></thead><tbody>${F.map(([l,f,k,dir])=>{const b=k&&best(ds,k,dir);return `<tr><th>${l}</th>${ds.map(d=>`<td class="${k&&d[k]===b?'best':''}">${f(d)}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+
+const views={
+A:{
+ frame:x=>`<header><span>ホーム</span><span class="on">応募先</span><span>集計</span><span>通知 2</span></header><main>${x}</main>`,
+ 一覧:()=>`<div class="bar"><h1>応募先 ${D.length}件</h1>${go()}</div><div class="scroll"><table><thead><tr><th></th><th>会社名</th><th>職種</th><th>状態</th><th class="num">年収（万円）</th><th>働き方</th><th class="num">休日</th><th class="num">残業</th><th>次の予定</th></tr></thead><tbody>${D.map((d,i)=>`<tr><td>${box(i)}</td><td><b>${d.n}</b></td><td>${d.p}</td><td>${badge(d.s)}</td><td class="num">${d.lo}〜${d.hi}</td><td>${d.w}</td><td class="num">${d.h??'-'}</td><td class="num">${d.o}h</td><td>${d.next}</td></tr>`).join('')}</tbody></table></div>`,
+ 比較:()=>`<div class="bar"><h1>求人の比較</h1><span>色の付いた欄が、その項目で最も条件の良い値です</span></div>${compareTable()}`
+},
+B:{
+ frame:x=>`<nav><p>ホーム</p><p class="on">応募先</p><p>かんばん</p><p>集計</p><p>通知 2</p></nav><main>${x}</main>`,
+ 一覧:()=>{const d=D[cur];return `<div class="split"><div class="list"><div style="padding:12px 14px">${go()}</div>${D.map((d,i)=>`<div class="item ${i===cur?'cur':''}" data-cur="${i}">${box(i)}<b tabindex="0">${d.n}</b>${badge(d.s)}<small>${d.p} ／ ${d.lo}〜${d.hi}万円</small></div>`).join('')}</div><div class="detail"><h1>${d.n}</h1><p>次の予定: ${d.next}</p><dl>${F.map(([l,f])=>`<dt>${l}</dt><dd>${f(d)}</dd>`).join('')}</dl></div></div>`},
+ 比較:()=>{const ds=picked();return `<div class="cmp"><h1>求人の比較</h1>${M.map(([l,k,dir,u])=>{const b=best(ds,k,dir),max=Math.max(...ds.map(d=>d[k]||0));return `<div class="metric"><h2>${l}</h2>${ds.map(d=>`<div class="row ${d[k]===b?'best':''}"><span>${short(d)}</span><div class="track"><div class="fill" style="width:${d[k]==null?0:d[k]/max*100}%"></div></div><b class="num">${d[k]==null?'-':d[k]+u}</b></div>`).join('')}</div>`}).join('')}<h2 style="font-size:13px;margin:28px 0 6px">すべての項目</h2><div class="scroll"><table class="wrap"><tbody><tr><th></th>${ds.map(d=>`<th>${short(d)}</th>`).join('')}</tr>${F.map(([l,f])=>`<tr style="border-top:1px solid var(--line)"><th>${l}</th>${ds.map(d=>`<td>${f(d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}
+},
+C:{
+ frame:x=>`<header><b>応募の進行表</b><span>ホーム　応募先　集計　通知 2</span></header><main>${x}</main>`,
+ 一覧:()=>{return `<div class="bar"><h1>応募先 ${D.length}件</h1>${go()}</div><div class="scroll"><table class="progress"><thead><tr><th></th><th>会社名と職種</th><th>選考の進み具合</th><th>次の予定</th><th class="num">年収（万円）</th><th>働き方</th></tr></thead><tbody>${D.map((d,i)=>`<tr><td>${box(i)}</td><td><button class="link" data-open="${i}">${d.n}</button><br>${d.p}</td><td>${flow(d)}</td><td>${d.next}</td><td class="num">${d.lo}〜${d.hi}</td><td>${d.w}</td></tr>`).join('')}</tbody></table></div>`},
+ 比較:()=>{const ds=picked();return `<div class="bar"><h1>求人の比較</h1><span>右にあるほど条件が良く、塗った点が最良です</span></div>${M.map(([l,k,dir,u])=>{const has=ds.filter(d=>d[k]!=null).sort((a,b)=>(a[k]-b[k])*dir),b=best(ds,k,dir);if(!has.length)return `<div class="scale"><b>${l}</b><p>入力がありません</p></div>`;const lo=has[0][k],hi=has.at(-1)[k];return `<div class="scale"><b>${l}</b><div class="axis">${has.map((d,n)=>`<span class="pt ${d[k]===b?'best':''}" style="left:${hi===lo?50:(d[k]-lo)/(hi-lo)*100}%;padding-top:0"><span style="display:block;margin-bottom:${n%2*18}px">${short(d).slice(0,6)} ${d[k]}${u}</span></span>`).join('')}</div><div class="ends"><span>${lo}${u}</span><span>${hi}${u}</span></div></div>`}).join('')}${compareTable()}`}
+}};
+
+views.D={frame:views.A.frame,一覧:views.C.一覧,比較:views.A.比較};
+/* 状態のルール（設計書7節） */
+const NEXT={considering:['screening','interviewing','offered'],screening:['interviewing','offered'],interviewing:['offered'],offered:[],closed:[]};
+const END={considering:['応募見送り'],screening:['不合格','選考辞退'],interviewing:['不合格','選考辞退'],offered:['内定辞退'],closed:[]};
+const ORDER=['considering','screening','interviewing','offered'];
+D.forEach(d=>{
+ const reach=d.s==='closed'?1:ORDER.indexOf(d.s);
+ d.reason=d.s==='closed'?'不合格':'';
+ d.hist=ORDER.slice(0,reach+1).map((to,j)=>({to,date:`12/${5+j*7}`,reason:''}));
+ if(d.s==='closed')d.hist.push({to:'closed',date:'12/20',reason:d.reason});
+});
+function flow(d){
+ const reach=Math.max(...d.hist.filter(h=>!h.undone&&h.to!=='closed').map(h=>ORDER.indexOf(h.to)));
+ const word={'不合格':'不合格','内定辞退':'内定辞退'}[d.reason]||'辞退';
+ return `<div class="flow ${d.s==='closed'?'end':''}">${['検討','書類','面接','内定'].map((t,j)=>`<i class="${j<=reach?'done':''} ${j===reach?'now':''}">${d.s==='closed'&&j===reach?word:t}</i>`).join('')}</div>`;
+}
+function move(i,value){
+ const d=D[i],[to,reason='']=value.split(':');
+ if(to==='closed'?!END[d.s].includes(reason):!NEXT[d.s].includes(to))return;
+ d.s=to;d.reason=reason;d.hist.push({to,reason,date:'1/5'});
+}
+function undo(i){
+ const d=D[i],live=d.hist.filter(h=>!h.undone);
+ if(live.length<2)return;
+ live.at(-1).undone=true;d.s=live.at(-2).to;d.reason=live.at(-2).reason;
+}
+const options=d=>NEXT[d.s].map(k=>[k,S[k][0]+'へ進める']).concat(END[d.s].map(r=>['closed:'+r,r+'で終了']));
+let open=0,saved='',confirmDel=false;
+
+const kanban=()=>`<div class="bar"><h1>かんばん</h1><span>カードをドラッグするか、メニューで状態を変えます</span></div><div class="board">${Object.keys(S).map(k=>{const items=D.map((d,i)=>[d,i]).filter(([d])=>d.s===k);return `<section data-drop="${k}"><h2>${S[k][0]}<span>${items.length}</span></h2>${items.map(([d,i])=>`<article draggable="${k!=='closed'}" data-card="${i}" style="border-left-color:${S[k][1]}"><button class="link" data-open="${i}">${d.n}</button><p>${d.p}</p><p>${d.lo}〜${d.hi}万円</p><p>${d.s==='closed'?d.reason:d.next}</p>${options(d).length?`<select data-move="${i}" aria-label="${d.n}の状態を変える"><option value="">状態を変える</option>${options(d).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`:''}</article>`).join('')||'<p class="empty">ありません</p>'}</section>`}).join('')}</div>`;
+
+const detail=()=>{const d=D[open],canUndo=d.hist.filter(h=>!h.undone).length>1;return `<div class="bar"><div><h1>${d.n}</h1><p>${d.p}　${badge(d.s)} ${d.reason}</p></div><button class="sub" data-screen="入力">編集する</button></div>
+<div class="panel">${flow(d)}<div class="actions">${options(d).map(([v,l])=>`<button class="${v.startsWith('closed')?'sub':'btn'}" data-act="${v}">${l}</button>`).join('')}<button class="sub" data-undo ${canUndo?'':'disabled'}>直前の変更を取り消す</button></div></div>
+<div class="cols"><div><h2>求人の内容</h2><div class="scroll"><table><tbody>${F.filter(([l])=>l!=='状態').map(([l,f])=>`<tr><th>${l}</th><td>${f(d)}</td></tr>`).join('')}</tbody></table></div></div>
+<div><h2>予定と振り返り</h2><div class="panel"><p><b>${d.next==='-'?'予定はありません':d.next}</b></p><label>振り返りメモ<textarea rows="4" placeholder="聞かれたこと、うまく答えられなかったこと"></textarea></label><div class="actions"><button class="sub">予定を追加</button></div></div>
+<h2>状態の履歴</h2><ul class="hist">${d.hist.map(h=>`<li class="${h.undone?'undone':''}"><time>${h.date}</time>${S[h.to][0]} ${h.reason}${h.undone?'（取り消し済み）':''}</li>`).reverse().join('')}</ul>
+<div class="actions">${confirmDel?'<span>履歴と予定も削除されます。元に戻せません。</span><button class="danger" data-del>削除する</button><button class="sub" data-delcancel>やめる</button>':'<button class="danger" data-delask>この応募先を削除</button>'}</div></div></div>`};
+
+const field=(label,name,attr='',req=false)=>`<label>${label}${req?' <em>必須</em>':''}<input name="${name}" ${attr}><small data-err="${name}"></small></label>`;
+const choice=(label,name,list)=>`<label>${label}<select name="${name}">${list.map(x=>`<option>${x}</option>`).join('')}</select></label>`;
+const form=()=>`<div class="bar"><h1>応募先の入力</h1></div><form novalidate>
+<fieldset><legend>基本情報</legend>${field('会社名','company','maxlength="100"',true)}${field('職種','position','maxlength="100"',true)}${choice('状態','status',['検討中','書類選考'])}${field('応募経路','source','maxlength="50"')}${field('求人のURL','url','type="url" placeholder="https://"')}</fieldset>
+<details><summary>求人の詳細（任意）</summary><fieldset>${field('従業員数（名）','emp','type="number" min="0"')}${field('年収の下限（万円）','lo','type="number" min="0"')}${field('年収の上限（万円）','hi','type="number" min="0"')}${field('勤務地','loc')}${choice('働き方','work',['未選択','出社','ハイブリッド','フルリモート'])}${choice('雇用形態','emptype',['未選択','正社員','契約社員','派遣社員','その他'])}${field('年間休日（日）','holi','type="number" min="0"')}${field('平均残業時間（時間/月）','over','type="number" min="0"')}${choice('志望度','interest',['未選択','1','2','3','4','5'])}<label class="full">使用技術<textarea rows="2"></textarea></label><label>良い点<textarea rows="3"></textarea></label><label>気になる点<textarea rows="3"></textarea></label></fieldset></details>
+<div class="actions"><button class="btn">登録する</button><span role="status">${saved}</span></div></form>`;
+
+/* ホーム、集計、ログイン。モックの今日は1/5 */
+const notes=[{i:1,text:'3日前: 1/6 書類結果',read:false},{i:0,text:'3日前: 1/8 一次面接',read:false}];
+let bell=false;
+const unread=()=>notes.filter(n=>!n.read).length;
+const home=()=>{const plans=[[1,'1/6','書類結果','明日'],[0,'1/8','一次面接','あと3日'],[3,'1/10','回答期限','あと5日']].filter(([i])=>D[i].s!=='closed');
+return `<div class="bar"><h1>ホーム</h1><button class="btn" data-screen="入力">応募先を追加</button></div>
+<h2>今日から7日間の予定</h2><div class="scroll"><table class="plans"><thead><tr><th>日付</th><th>あと</th><th>予定</th><th>会社名</th><th>状態</th></tr></thead><tbody>${plans.map(([i,date,what,left])=>`<tr><td>${date}</td><td>${left}</td><td>${what}</td><td><button class="link" data-open="${i}">${D[i].n}</button></td><td>${badge(D[i].s)}</td></tr>`).join('')||'<tr><td colspan="5">予定はありません</td></tr>'}</tbody></table></div>
+<h2>状態ごとの件数</h2><div class="counts">${Object.keys(S).map(k=>`<button data-screen="かんばん" style="border-top-color:${S[k][1]}"><span>${S[k][0]}</span><b>${D.filter(d=>d.s===k).length}</b></button>`).join('')}</div>`};
+
+/* 通過の判定（設計書10節） */
+function judge(d,stage){
+ const t=d.hist.filter(h=>!h.undone).map(h=>h.to),at=t.indexOf(stage);
+ if(at<0)return '対象外';
+ const after=stage==='screening'?['interviewing','offered']:['offered'];
+ if(t.slice(at+1).some(x=>after.includes(x)))return '通過';
+ return d.s==='closed'&&d.reason==='不合格'?'不通過':d.s==='closed'?'対象外':'結果待ち';
+}
+const rate=stage=>{const r=D.map(d=>judge(d,stage)),ok=r.filter(x=>x==='通過').length,all=ok+r.filter(x=>x==='不通過').length;
+ return `<div class="rate"><h2>${stage==='screening'?'書類':'面接'}通過率</h2><p><b>${all?Math.round(ok/all*100)+'%':'-'}</b><span>${ok} / ${all}件</span></p><div class="meter"><i style="width:${all?ok/all*100:0}%"></i></div></div>`};
+const stats=()=>`<div class="bar"><h1>集計</h1><span>結果待ちと、通過前に辞退した応募は数えません</span></div><div class="cols">${rate('screening')}${rate('interviewing')}</div>
+<h2>数え方の内訳</h2><div class="scroll"><table><thead><tr><th>会社名</th><th>状態</th><th>書類</th><th>面接</th></tr></thead><tbody>${D.map((d,i)=>`<tr><td><button class="link" data-open="${i}">${d.n}</button></td><td>${badge(d.s)} ${d.reason}</td><td>${judge(d,'screening')}</td><td>${judge(d,'interviewing')}</td></tr>`).join('')}</tbody></table></div>`;
+
+const login=()=>`<div class="login"><h1>応募の管理</h1><p>応募先の選考状況と求人の条件を、1か所で比べて管理します。</p>
+<button class="btn" data-screen="ホーム">登録せずにデモを試す</button><p class="hint">架空のデータが入った専用の環境を作ります。24時間で削除されます。実際の個人情報は入力しないでください。</p>
+<form class="signin" novalidate>${field('メールアドレス','email','type="email" autocomplete="off"')}${field('パスワード','password','type="password" autocomplete="off"')}<button class="sub">ログイン</button><span role="status"></span></form></div>`;
+
+views.D.frame=x=>screen==='ログイン'?`<main>${x}</main>`:`<header>${[['ホーム','ホーム'],['応募先','一覧'],['かんばん','かんばん'],['集計','集計']].map(([l,k])=>`<button data-screen="${k}" class="${screen===k||(k==='一覧'&&['比較','詳細','入力'].includes(screen))?'on':''}">${l}</button>`).join('')}<button data-bell aria-expanded="${bell}">通知 ${unread()||''}</button></header>${bell?`<div class="notes">${notes.map((n,j)=>`<div class="${n.read?'read':''}"><button class="link" data-open="${n.i}">${D[n.i].n}</button><p>${n.text}</p>${n.read?'<small>既読</small>':`<button class="sub" data-read="${j}">既読にする</button>`}</div>`).join('')}</div>`:''}<main>${x}</main>`;
+
+Object.assign(views.D,{ホーム:home,かんばん:kanban,詳細:detail,入力:form,集計:stats,ログイン:login});
+
+function draw(){
+ const app=document.getElementById('app');
+ document.getElementById('ts').innerHTML=v==='D'?[['navy','紺'],['green','深緑'],['sumi','墨と朱'],['ai','墨と藍'],['seiji','墨と青緑'],['sumire','墨と菫'],['kincha','墨と金茶'],['grape','葡萄'],['white','白と青緑']].map(([k,l])=>`<button data-theme="${k}" aria-pressed="${k===theme}">${l}</button>`).join(''):'';
+ app.className=v==='D'?'A D t-'+theme:v;app.innerHTML=views[v].frame(views[v][screen]());
+ document.getElementById('vs').innerHTML=[['D','決定案 A＋C'],['A','A 求人票'],['B','B 分割ビュー'],['C','C 進行表']].map(([k,l])=>`<button data-v="${k}" aria-pressed="${k===v}">${l}</button>`).join('');
+ document.getElementById('ss').innerHTML=(v==='D'?['ログイン','ホーム','一覧','比較','かんばん','詳細','入力','集計']:['一覧','比較']).map(s=>`<button data-screen="${s}" aria-pressed="${s===screen}" ${s==='比較'&&sel.length<2?'disabled':''}>${s}</button>`).join('');
+}
+document.addEventListener('click',e=>{
+ const t=e.target;
+ if(t.closest('[data-bell]')){bell=!bell;return draw()}
+ if(t.dataset.read!==undefined){notes[+t.dataset.read].read=true;return draw()}
+ if(t.dataset.open!==undefined){bell=false;open=+t.dataset.open;screen='詳細';confirmDel=false;return draw()}
+ if(t.dataset.act){move(open,t.dataset.act);return draw()}
+ if(t.dataset.undo!==undefined){undo(open);return draw()}
+ if(t.dataset.delask!==undefined){confirmDel=true;return draw()}
+ if(t.dataset.delcancel!==undefined){confirmDel=false;return draw()}
+ if(t.dataset.del!==undefined){confirmDel=false;alert('モックのため削除はしません');return draw()}
+ if(t.dataset.sel!==undefined){const i=+t.dataset.sel;sel=t.checked?[...sel,i]:sel.filter(x=>x!==i);return draw()}
+ if(t.dataset.theme){theme=t.dataset.theme;return draw()}
+ const b=t.closest('[data-v],[data-screen],[data-cur]');if(!b)return;
+ bell=false;
+ if(b.dataset.v){v=b.dataset.v;if(!views[v][screen])screen='一覧'}
+ if(b.dataset.screen)screen=b.dataset.screen;
+ if(b.dataset.cur!==undefined)cur=+b.dataset.cur;
+ draw();
+});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.move!==undefined){move(+t.dataset.move,t.value);draw()}});
+let dragged=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest('[data-card]');if(c){dragged=+c.dataset.card;e.dataTransfer.setData('text','')}});
+document.addEventListener('dragover',e=>{if(e.target.closest('[data-drop]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const col=e.target.closest('[data-drop]');if(!col||dragged===null)return;e.preventDefault();const to=col.dataset.drop,d=D[dragged];
+ if(to==='closed'){open=dragged;screen='詳細'}else move(dragged,to);dragged=null;draw()});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target.elements,err={};
+ if(e.target.classList.contains('signin')){
+  if(!f.email.value.trim())err.email='メールアドレスを入力してください';
+  if(!f.password.value)err.password='パスワードを入力してください';
+  e.target.querySelectorAll('[data-err]').forEach(x=>x.textContent=err[x.dataset.err]||'');
+  e.target.querySelector('[role=status]').textContent=Object.keys(err).length?'':'モックのためログインはしません';
+  return;
+ }
+ if(!f.company.value.trim())err.company='会社名を入力してください';
+ if(!f.position.value.trim())err.position='職種を入力してください';
+ if(f.lo.value&&f.hi.value&&+f.lo.value>+f.hi.value)err.hi='上限は下限以上にしてください';
+ e.target.querySelectorAll('[data-err]').forEach(x=>x.textContent=err[x.dataset.err]||'');
+ if(err.hi)e.target.querySelector('details').open=true;
+ e.target.querySelector('[role=status]').textContent=Object.keys(err).length?'入力を確認してください':'登録しました（モックのため保存はしません）';
+});
+document.addEventListener('keydown',e=>{const r=e.target.closest('[data-cur]');if(r&&e.key==='Enter'){cur=+r.dataset.cur;draw()}});
+draw();
+</script>
+</body>
+</html>

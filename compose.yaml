@@ -1,0 +1,68 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./api:/var/www/html:ro
+    depends_on:
+      - web
+      - api
+
+  web:
+    build: ./docker/web
+    volumes:
+      - ./web:/app
+    command: npm run dev
+
+  api:
+    build: ./docker/api
+    volumes:
+      - ./api:/var/www/html
+    environment: &laravel-env
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: app
+      DB_USERNAME: app
+      DB_COLLATION: utf8mb4_0900_as_ci
+      DB_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build: ./docker/api
+    volumes:
+      - ./api:/var/www/html
+    environment: *laravel-env
+    command: php artisan schedule:work
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:9.7
+    platform: "linux/amd64"
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_as_ci
+    environment:
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?.env に DB_PASSWORD を設定してください}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'mysqladmin ping -h 127.0.0.1 -u app -p"$$MYSQL_PASSWORD"',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:
