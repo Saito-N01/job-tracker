@@ -44,22 +44,25 @@ describe('登録', function () {
         expect(User::count())->toBe(0);
     });
 
-    it('長すぎるパスワードを断る', function (string $password, string $message) {
+    it('使えないパスワードを断る', function (string $password, string $message) {
         $this->postJson('/api/register', registration(['password' => $password]))
             ->assertUnprocessable()
-            ->assertJsonPath('errors.password.0', $message);
+            ->assertJsonPath('errors.password', [$message]);
 
         expect(User::count())->toBe(0);
     })->with([
-        '26文字' => [str_repeat('a', 26), 'パスワードは25文字以内で入力してください。'],
-        '25文字でも75バイト' => [str_repeat('あ', 25), 'パスワードが長すぎます。全角文字を減らしてください。'],
+        '51文字' => [str_repeat('a', 51), 'パスワードは50文字以内で入力してください。'],
+        '日本語' => ['passwordあ', 'パスワードは半角の英数字と記号だけで入力してください。'],
+        '全角英数字' => ['ｐａｓｓｗｏｒｄ', 'パスワードは半角の英数字と記号だけで入力してください。'],
+        '空白' => ['pass word', 'パスワードは半角の英数字と記号だけで入力してください。'],
+        '末尾の改行' => ["password\n", 'パスワードは半角の英数字と記号だけで入力してください。'],
     ]);
 
-    it('上限ちょうどのパスワードで登録できる', function (string $password) {
+    it('半角の英数字と記号なら50文字まで登録できる', function (string $password) {
         $this->postJson('/api/register', registration(['password' => $password]))->assertCreated();
     })->with([
-        '25文字' => [str_repeat('a', 25)],
-        '72バイト' => [str_repeat('あ', 24)],
+        '50文字' => [str_repeat('a', 50)],
+        'すべての記号' => ['!"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~'],
     ]);
 
     it('パスワードが文字列でなくてもエラーで落ちない', function () {
