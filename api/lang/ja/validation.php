@@ -15,7 +15,15 @@ return [
     'enum' => ':attributeの選択が正しくありません。',
     'in' => ':attributeの選択が正しくありません。',
 
+    'boolean' => ':attributeの値が正しくありません。',
+    'date' => ':attributeは実際にある日時を入力してください。',
+    'after_or_equal' => ':attributeは2000年以降の日時を入力してください。',
+    'before' => ':attributeは2037年までの日時を入力してください。',
+
     'custom' => [
+        'scheduled_at' => [
+            'regex' => ':attributeの形式が正しくありません。',
+        ],
         'password' => [
             'regex' => ':attributeは半角の英数字と記号だけで入力してください。',
         ],
@@ -46,6 +54,11 @@ return [
         'to' => '変更後の状態',
         'closed_reason' => '終了理由',
         'expected_history_id' => '最新の履歴のID',
+        'type' => '種類',
+        'title' => '予定名',
+        'scheduled_at' => '日時',
+        'review_memo' => '振り返り',
+        'done' => '完了',
         'q' => '検索する言葉',
         'sort' => '並べ替え',
         'view' => '表示方法',
