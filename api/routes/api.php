@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Middleware\RequireSession;
 use Illuminate\Support\Facades\Route;
@@ -20,4 +21,14 @@ Route::middleware(RequireSession::class)->group(function () {
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
+
+    Route::get('/applications', [ApplicationController::class, 'index']);
+    Route::post('/applications', [ApplicationController::class, 'store']);
+
+    // 入力の検証より先に持ち主を確かめ、他人の応募には常に404を返す。
+    Route::middleware('can:manage,application')->whereNumber('application')->group(function () {
+        Route::get('/applications/{application}', [ApplicationController::class, 'show']);
+        Route::patch('/applications/{application}', [ApplicationController::class, 'update']);
+        Route::delete('/applications/{application}', [ApplicationController::class, 'destroy']);
+    });
 });

@@ -1,0 +1,107 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Status;
+use App\Http\Requests\ApplicationIndexRequest;
+use App\Http\Requests\ApplicationRequest;
+use App\Http\Resources\ApplicationResource;
+use App\Models\Application;
+use App\Services\StatusService;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Http\Response;
+
+class ApplicationController extends Controller
+{
+    private const PER_PAGE = 20;
+
+    private const BOARD_CLOSED_LIMIT = 20;
+
+    public function index(ApplicationIndexRequest $request): AnonymousResourceCollection
+    {
+        $sort = $request->validated('sort') ?? 'updated_at';
+
+        $query = $request->user()->applications()->getQuery()
+            ->with('activeHistories')
+            ->when($request->validated('q'), function (Builder $query, string $q) {
+                // % と _ を、検索の記号ではなく文字として扱う。
+                $pattern = '%'.addcslashes($q, '%_\\').'%';
+
+                $query->where(fn (Builder $query) => $query
+                    ->where('company_name', 'like', $pattern)
+                    ->orWhere('position', 'like', $pattern));
+            })
+            ->when($request->validated('status'), fn (Builder $query, string $status) => $query->where('status', $status))
+            ->orderBy($sort, $sort === 'company_name' ? 'asc' : 'desc')
+            // 値が同じ行の順番を固定し、ページをまたいだ重複や抜けを防ぐ。
+            ->orderByDesc('id');
+
+        if ($request->validated('view') === 'board') {
+            return ApplicationResource::collection($this->board($query));
+        }
+
+        $page = $query->paginate(self::PER_PAGE);
+
+        return ApplicationResource::collection($page->getCollection())->additional(['meta' => [
+            'current_page' => $page->currentPage(),
+            'last_page' => $page->lastPage(),
+            'total' => $page->total(),
+        ]]);
+    }
+
+    public function store(ApplicationRequest $request, StatusService $service): JsonResponse
+    {
+        $application = $service->create(
+            $request->user(),
+            $request->safe()->except('status'),
+            Status::from($request->validated('status')),
+        );
+
+        return $this->detail($application)->response()->setStatusCode(201);
+    }
+
+    public function show(Application $application): ApplicationResource
+    {
+        return $this->detail($application);
+    }
+
+    public function update(ApplicationRequest $request, Application $application): ApplicationResource
+    {
+        $application->update($request->validated());
+
+        return $this->detail($application);
+    }
+
+    public function destroy(Application $application): Response
+    {
+        $application->delete();
+
+        return response()->noContent();
+    }
+
+    private function detail(Application $application): ApplicationResource
+    {
+        return ApplicationResource::make($application->load(['activeHistories', 'histories']));
+    }
+
+    /**
+     * 選考中は全件、終了は増え続けるため新しい20件だけを返す。
+     *
+     * @param  Builder<Application>  $query
+     * @return Collection<int, Application>
+     */
+    private function board(Builder $query): Collection
+    {
+        $closed = $query->clone()
+            ->where('status', Status::Closed)
+            ->reorder('updated_at', 'desc')
+            ->orderByDesc('id')
+            ->limit(self::BOARD_CLOSED_LIMIT)
+            ->get();
+
+        return $query->whereNot('status', Status::Closed)->get()->concat($closed);
+    }
+}
