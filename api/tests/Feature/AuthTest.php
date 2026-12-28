@@ -2,6 +2,7 @@
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 
 uses(RefreshDatabase::class);
 
@@ -41,6 +42,30 @@ describe('登録', function () {
             ->assertJsonPath('errors.password.0', 'パスワードは8文字以上で入力してください。');
 
         expect(User::count())->toBe(0);
+    });
+
+    it('長すぎるパスワードを断る', function (string $password, string $message) {
+        $this->postJson('/api/register', registration(['password' => $password]))
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.password.0', $message);
+
+        expect(User::count())->toBe(0);
+    })->with([
+        '26文字' => [str_repeat('a', 26), 'パスワードは25文字以内で入力してください。'],
+        '25文字でも75バイト' => [str_repeat('あ', 25), 'パスワードが長すぎます。全角文字を減らしてください。'],
+    ]);
+
+    it('上限ちょうどのパスワードで登録できる', function (string $password) {
+        $this->postJson('/api/register', registration(['password' => $password]))->assertCreated();
+    })->with([
+        '25文字' => [str_repeat('a', 25)],
+        '72バイト' => [str_repeat('あ', 24)],
+    ]);
+
+    it('パスワードが文字列でなくてもエラーで落ちない', function () {
+        $this->postJson('/api/register', registration(['password' => ['a']]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('password');
     });
 
     it('登録済みのメールアドレスを断る', function () {
@@ -181,6 +206,43 @@ it('未ログインなら401を返す', function (string $method, string $path) 
 
 it('ブラウザで直接開いても401を返す', function () {
     $this->get('/api/user')->assertUnauthorized();
+});
+
+it('パスワードを変えると、ログイン済みの端末は次の通信で401になる', function () {
+    $user = User::factory()->create(['password' => 'old-password']);
+    $this->postJson('/api/login', ['email' => $user->email, 'password' => 'old-password'])->assertOk();
+    $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+
+    // 前のリクエストで読み込んだ利用者を使い回さず、Cookie から確認し直す。
+    Auth::forgetGuards();
+    $this->getJson('/api/user')->assertOk();
+
+    $this->artisan('user:password', ['email' => $user->email])
+        ->expectsQuestion('新しいパスワード', 'new-password')
+        ->assertSuccessful();
+
+    Auth::forgetGuards();
+    $this->getJson('/api/user')->assertUnauthorized();
+});
+
+describe('CSRF', function () {
+    // Laravel はテスト中だけ CSRF の確認を省くため、本番と同じ動きに戻す。
+    beforeEach(fn () => $this->app['env'] = 'production');
+
+    it('トークンのない書き込みを419で断る', function (string $path) {
+        $this->postJson($path)->assertStatus(419);
+    })->with(['/api/register', '/api/login', '/api/logout']);
+
+    it('正しいトークンがあれば通す', function () {
+        $user = User::factory()->create(['password' => 'password']);
+        $this->startSession();
+        session()->save();
+
+        $this->withCredentials()
+            ->withCookie(config('session.cookie'), session()->getId())
+            ->postJson('/api/login', ['email' => $user->email, 'password' => 'password'], ['X-CSRF-TOKEN' => csrf_token()])
+            ->assertOk();
+    });
 });
 
 it('デモ利用者かどうかを返す', function () {
