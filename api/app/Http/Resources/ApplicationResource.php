@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Models\Application;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+/** @mixin Application */
+class ApplicationResource extends JsonResource
+{
+    /** @return array<string, mixed> */
+    public function toArray(Request $request): array
+    {
+        return [
+            'id' => $this->id,
+            'company_name' => $this->company_name,
+            'position' => $this->position,
+            'job_url' => $this->job_url,
+            'source' => $this->source,
+            'employee_count' => $this->employee_count,
+            'salary_min' => $this->salary_min,
+            'salary_max' => $this->salary_max,
+            'location' => $this->location,
+            'work_style' => $this->work_style,
+            'employment_type' => $this->employment_type,
+            'annual_holidays' => $this->annual_holidays,
+            'overtime_hours' => $this->overtime_hours,
+            'tech_stack' => $this->tech_stack,
+            'interest_level' => $this->interest_level,
+            'pros' => $this->pros,
+            'cons' => $this->cons,
+            'memo' => $this->memo,
+            'status' => $this->status,
+            'closed_reason' => $this->closed_reason,
+            'reached_status' => $this->reachedStatus(),
+            'latest_history_id' => $this->activeHistories->last()->id,
+            // 予定の機能を作るまでは、常に null を返す。
+            'next_schedule' => null,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+            'histories' => StatusHistoryResource::collection($this->whenLoaded('histories')),
+        ];
+    }
+}
