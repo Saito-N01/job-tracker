@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\TransitionController;
 use App\Http\Middleware\RequireSession;
 use Illuminate\Support\Facades\Route;
@@ -23,6 +25,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/user', [AuthController::class, 'user']);
 
+    Route::get('/home', HomeController::class);
+
     Route::get('/applications', [ApplicationController::class, 'index']);
     Route::post('/applications', [ApplicationController::class, 'store']);
 
@@ -33,5 +37,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/applications/{application}', [ApplicationController::class, 'destroy']);
         Route::post('/applications/{application}/transitions', [TransitionController::class, 'store']);
         Route::post('/applications/{application}/undo', [TransitionController::class, 'undo']);
+        Route::post('/applications/{application}/schedules', [ScheduleController::class, 'store']);
+    });
+
+    Route::middleware('can:manage,schedule')->whereNumber('schedule')->group(function () {
+        Route::patch('/schedules/{schedule}', [ScheduleController::class, 'update']);
+        Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
     });
 });

@@ -25,7 +25,7 @@ class ApplicationController extends Controller
         $sort = $request->validated('sort') ?? 'updated_at';
 
         $query = $request->user()->applications()->getQuery()
-            ->with('activeHistories')
+            ->with(['activeHistories', 'nextSchedule'])
             ->when($request->validated('q'), function (Builder $query, string $q) {
                 // % と _ を、検索の記号ではなく文字として扱う。
                 $pattern = '%'.addcslashes($q, '%_\\').'%';
