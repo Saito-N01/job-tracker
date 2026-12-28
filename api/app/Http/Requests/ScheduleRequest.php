@@ -44,7 +44,7 @@ class ScheduleRequest extends FormRequest
      */
     public function toAttributes(?Schedule $schedule = null): array
     {
-        $attributes = $this->safe()->except('done');
+        $attributes = $this->validated();
 
         // Laravel は時差を直さずに保存するため、先にUTCへ直す。
         if (isset($attributes['scheduled_at'])) {
@@ -52,8 +52,9 @@ class ScheduleRequest extends FormRequest
         }
 
         // 完了済みの予定をもう一度完了にしても、最初の日時を残す。
-        if ($this->has('done')) {
+        if (isset($attributes['done'])) {
             $attributes['done_at'] = $this->boolean('done') ? ($schedule?->done_at ?? now()) : null;
+            unset($attributes['done']);
         }
 
         return $attributes;

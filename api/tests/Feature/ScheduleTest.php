@@ -74,6 +74,12 @@ describe('追加', function () {
         '配列の日時' => ['scheduled_at', ['2027-01-08T00:30:00Z']],
     ]);
 
+    it('追加するときの完了の指定は無視する', function (mixed $done) {
+        $this->postJson("/api/applications/{$this->application->id}/schedules", scheduleInput(['done' => $done, 'done_at' => '2027-01-01']))
+            ->assertCreated()
+            ->assertJsonPath('data.done_at', null);
+    })->with([true, 'yes']);
+
     it('文字数の上限まで保存できる', function () {
         $this->postJson("/api/applications/{$this->application->id}/schedules", scheduleInput([
             'title' => str_repeat('あ', 100),
