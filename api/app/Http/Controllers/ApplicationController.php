@@ -8,6 +8,7 @@ use App\Http\Requests\ApplicationRequest;
 use App\Http\Requests\CompareRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
+use App\Services\DemoQuota;
 use App\Services\StatusService;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
@@ -70,13 +71,13 @@ class ApplicationController extends Controller
         return ApplicationResource::collection($applications);
     }
 
-    public function store(ApplicationRequest $request, StatusService $service): JsonResponse
+    public function store(ApplicationRequest $request, StatusService $service, DemoQuota $quota): JsonResponse
     {
-        $application = $service->create(
+        $application = $quota->application($request->user(), fn () => $service->create(
             $request->user(),
             $request->safe()->except('status'),
             Status::from($request->validated('status')),
-        );
+        ));
 
         return ApplicationResource::detail($application)->response()->setStatusCode(201);
     }

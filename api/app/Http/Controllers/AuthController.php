@@ -6,6 +6,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\DemoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -34,6 +35,15 @@ class AuthController extends Controller
         }
 
         return UserResource::make(Auth::guard('web')->user());
+    }
+
+    public function demoLogin(DemoService $service): JsonResponse
+    {
+        $user = $service->create();
+
+        Auth::guard('web')->login($user);
+
+        return UserResource::make($user)->response()->setStatusCode(201);
     }
 
     public function logout(Request $request): Response

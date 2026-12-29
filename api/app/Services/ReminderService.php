@@ -6,6 +6,7 @@ use App\Enums\ReminderKind;
 use App\Enums\Status;
 use App\Models\Reminder;
 use App\Models\Schedule;
+use App\Models\User;
 use App\Support\JapanDate;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -65,6 +66,9 @@ class ReminderService
     private function createFor(Schedule $schedule, ReminderKind $kind, Builder $targets): bool
     {
         return DB::transaction(function () use ($schedule, $kind, $targets) {
+            // デモ利用者の削除と互いに待ち合わないよう、同じ順番(利用者、予定)でロックする。
+            User::sharedLock()->find($schedule->application->user_id);
+
             // 読んだ後に日時の変更、完了、削除があったかもしれないため、行をロックして確かめ直す。
             $locked = $targets->clone()->lockForUpdate()->find($schedule->id);
 

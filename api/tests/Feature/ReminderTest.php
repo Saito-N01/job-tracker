@@ -138,6 +138,20 @@ describe('作成中の割り込み', function () {
         $insert = $queries->search(fn (string $sql) => str_starts_with($sql, 'insert into `reminders`'));
         expect($lock)->toBeInt()->and($insert)->toBeGreaterThan($lock);
     });
+
+    it('デモ利用者の削除と待ち合わないよう、同じく利用者、予定の順にロックする', function () {
+        reminderSchedule('2027-01-05 10:00');
+        DB::enableQueryLog();
+
+        expect(generateAt('2027-01-05 07:00'))->toBe(1);
+
+        $locks = collect(DB::getQueryLog())->pluck('query')->filter(
+            fn (string $sql) => str_ends_with($sql, 'for update') || str_ends_with($sql, 'for share') || str_ends_with($sql, 'lock in share mode'),
+        )->values();
+        expect($locks)->toHaveCount(2)
+            ->and($locks[0])->toContain('from `users`')
+            ->and($locks[1])->toContain('from `schedules`');
+    });
 });
 
 describe('定期処理', function () {
