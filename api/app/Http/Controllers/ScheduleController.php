@@ -6,6 +6,7 @@ use App\Http\Requests\ScheduleRequest;
 use App\Http\Resources\ScheduleResource;
 use App\Models\Application;
 use App\Models\Schedule;
+use App\Services\DemoQuota;
 use App\Services\ReminderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
@@ -13,9 +14,12 @@ use Illuminate\Support\Facades\DB;
 
 class ScheduleController extends Controller
 {
-    public function store(ScheduleRequest $request, Application $application): JsonResponse
+    public function store(ScheduleRequest $request, Application $application, DemoQuota $quota): JsonResponse
     {
-        $schedule = $application->schedules()->create($request->toAttributes());
+        $schedule = $quota->schedule(
+            $request->user(),
+            fn () => $application->schedules()->create($request->toAttributes()),
+        );
 
         return ScheduleResource::make($schedule)->response()->setStatusCode(201);
     }

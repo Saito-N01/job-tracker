@@ -7,6 +7,7 @@ use App\Models\Application;
 use App\Models\User;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 class DemoService
@@ -35,13 +36,16 @@ class DemoService
     public function create(): User
     {
         $name = self::lockName();
+        // 誰も知らない値にし、パスワードではログインできないようにする。
+        // 暗号化には時間がかかるため、ほかの人を待たせないようロックの前に済ませる。
+        $password = Hash::make(Str::random(40));
 
         if (DB::selectOne('select get_lock(?, ?) as locked', [$name, $this->lockSeconds])->locked !== 1) {
             throw new DemoUnavailableException;
         }
 
         try {
-            return DB::transaction(function () {
+            return DB::transaction(function () use ($password) {
                 if (User::whereNotNull('demo_expires_at')->count() >= self::MAX_USERS) {
                     throw new DemoUnavailableException;
                 }
@@ -49,8 +53,7 @@ class DemoService
                 $user = new User([
                     'name' => 'デモ利用者',
                     'email' => 'demo-'.Str::uuid().'@example.com',
-                    // 誰も知らない値にし、パスワードではログインできないようにする。
-                    'password' => Str::random(40),
+                    'password' => $password,
                 ]);
                 $user->demo_expires_at = now()->addHours(self::LIFETIME_HOURS);
                 $user->save();
@@ -73,7 +76,8 @@ class DemoService
     public function purge(): int
     {
         return DB::transaction(function () {
-            $userIds = User::where('demo_expires_at', '<=', now())->pluck('id');
+            // 登録と同じく利用者の行からロックし、消している途中の登録を待たせる。
+            $userIds = User::where('demo_expires_at', '<=', now())->lockForUpdate()->pluck('id');
 
             Application::whereIn('user_id', $userIds)->delete();
 

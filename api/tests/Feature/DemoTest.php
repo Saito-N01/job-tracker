@@ -13,8 +13,10 @@ use Carbon\CarbonImmutable;
 use Database\Seeders\DemoDataSeeder;
 use Illuminate\Console\Scheduling\Schedule as Scheduler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Hashing\HashManager;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 uses(RefreshDatabase::class);
 
@@ -158,6 +160,26 @@ describe('回数と人数の制限', function () {
         expect(User::whereNotNull('demo_expires_at')->count())->toBe(100);
     });
 
+    it('時間のかかるパスワードの暗号化は、ロックを取る前に済ませる', function () {
+        $hash = new class(app()) extends HashManager
+        {
+            /** @var list<int> */
+            public array $lockWasFree = [];
+
+            public function make($value, array $options = []): string
+            {
+                $this->lockWasFree[] = DB::selectOne('select is_free_lock(?) as free', [DemoService::lockName()])->free;
+
+                return parent::make($value, $options);
+            }
+        };
+        Hash::swap($hash);
+
+        demoLogin()->assertCreated();
+
+        expect($hash->lockWasFree)->toBe([1]);
+    });
+
     it('ほかの人が作っている途中で順番が来なければ、作らずに断る', function () {
         config(['database.connections.other' => config('database.connections.'.config('database.default'))]);
         DB::connection('other')->selectOne('select get_lock(?, 0)', [DemoService::lockName()]);
@@ -167,6 +189,64 @@ describe('回数と人数の制限', function () {
         DB::purge('other');
 
         expect(User::count())->toBe(0);
+    });
+});
+
+describe('登録数の上限', function () {
+    beforeEach(function () {
+        demoLogin()->assertCreated();
+        $this->demo = User::sole();
+    });
+
+    it('デモの応募は100件までで、消せばまた登録できる', function () {
+        Application::factory()->for($this->demo)->count(99 - $this->demo->applications()->count())->create();
+        $input = ['company_name' => '青空システム', 'position' => 'エンジニア', 'status' => 'screening'];
+
+        $id = $this->postJson('/api/applications', $input)->assertCreated()->json('data.id');
+        $this->postJson('/api/applications', $input)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'デモで登録できる応募先は100件までです。');
+        expect($this->demo->applications()->count())->toBe(100);
+
+        $this->deleteJson("/api/applications/{$id}")->assertNoContent();
+        $this->postJson('/api/applications', $input)->assertCreated();
+    });
+
+    it('デモの予定は、全応募を合わせて200件まで', function () {
+        [$first, $second] = $this->demo->applications()->take(2)->get();
+        Schedule::factory()->for($first)->count(199 - $this->demo->schedules()->count())->create();
+        $input = ['type' => 'interview', 'title' => '面接', 'scheduled_at' => '2027-01-08T10:00:00+09:00'];
+
+        $this->postJson("/api/applications/{$first->id}/schedules", $input)->assertCreated();
+        $this->postJson("/api/applications/{$second->id}/schedules", $input)
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'デモで登録できる予定は200件までです。');
+
+        expect($this->demo->schedules()->count())->toBe(200);
+    });
+
+    it('普通の利用者には上限がない', function () {
+        $user = User::factory()->create();
+        $application = Application::factory()->for($user)->count(100)->create()->first();
+        Schedule::factory()->for($application)->count(200)->create();
+        auth()->forgetGuards();
+        $this->flushSession();
+        $this->actingAs($user);
+
+        $this->postJson('/api/applications', ['company_name' => '青空', 'position' => 'SE', 'status' => 'screening'])->assertCreated();
+        $this->postJson("/api/applications/{$application->id}/schedules", [
+            'type' => 'interview', 'title' => '面接', 'scheduled_at' => '2027-01-08T10:00:00+09:00',
+        ])->assertCreated();
+    });
+
+    it('同時に送られても超えないよう、数える前に利用者の行をロックする', function () {
+        DB::enableQueryLog();
+        $this->postJson('/api/applications', ['company_name' => '青空', 'position' => 'SE', 'status' => 'screening'])->assertCreated();
+
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        $lock = $queries->search(fn (string $sql) => str_contains($sql, '`users`') && str_ends_with($sql, 'for update'));
+        $count = $queries->search(fn (string $sql) => str_contains($sql, 'count(*)') && str_contains($sql, '`applications`'));
+        expect($lock)->toBeInt()->and($count)->toBeGreaterThan($lock);
     });
 });
 
