@@ -44,4 +44,10 @@ class User extends Authenticatable
     {
         return $this->hasManyThrough(Schedule::class, Application::class);
     }
+
+    /** @return HasMany<Reminder, $this> */
+    public function reminders(): HasMany
+    {
+        return $this->hasMany(Reminder::class);
+    }
 }

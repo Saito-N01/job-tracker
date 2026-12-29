@@ -3,6 +3,7 @@
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\TransitionController;
 use App\Http\Middleware\RequireSession;
@@ -44,4 +45,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/schedules/{schedule}', [ScheduleController::class, 'update']);
         Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
     });
+
+    Route::get('/reminders', [ReminderController::class, 'index']);
+    Route::post('/reminders/{reminder}/read', [ReminderController::class, 'read'])
+        ->whereNumber('reminder')
+        ->can('manage', 'reminder');
 });

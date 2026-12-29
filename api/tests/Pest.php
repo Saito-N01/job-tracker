@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,4 +48,10 @@ expect()->extend('toBeOne', function () {
 function something()
 {
     // ..
+}
+
+/** 日本時間で書いた日時をUTCにする。 */
+function jst(string $time): CarbonImmutable
+{
+    return CarbonImmutable::parse($time, 'Asia/Tokyo')->utc();
 }
