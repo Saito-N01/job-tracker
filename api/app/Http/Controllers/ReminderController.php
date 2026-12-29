@@ -16,7 +16,7 @@ class ReminderController extends Controller
     {
         $reminders = $request->user()->reminders()
             ->with('schedule.application')
-            // 未読を先にし、件数だけ残って一覧に出ない未読を作らない。
+            // 未読を先にする。上限を超えて出ない未読も、先のものを既読にすれば出てくる。
             ->orderByRaw('read_at is null desc')
             ->orderByDesc('id')
             ->limit(self::LIMIT)

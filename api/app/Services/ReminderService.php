@@ -8,6 +8,7 @@ use App\Models\Reminder;
 use App\Models\Schedule;
 use App\Support\JapanDate;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -37,6 +38,27 @@ class ReminderService
         }
 
         return $created;
+    }
+
+    /**
+     * 予定の日時が変わったとき、作成済みの通知を新しい日時に合わせる。
+     */
+    public function reschedule(Schedule $schedule, CarbonInterface $previous): void
+    {
+        // 日が変われば、通知する日も変わる。既読も含めて消し、毎朝の処理に任せる。
+        if (! JapanDate::isSameDay($schedule->scheduled_at, $previous)) {
+            $schedule->reminders()->delete();
+
+            return;
+        }
+
+        // 同じ日なら、今日の分の処理は終わっていて作り直されないため、消さずに直す。
+        $schedule->reminders()->update(['target_at' => $schedule->scheduled_at]);
+
+        // 時刻の変更に気づけるよう未読に戻す。両方の種類があれば、新しいほうだけにする。
+        if ($schedule->done_at === null && $schedule->application->status !== Status::Closed) {
+            $schedule->reminders()->latest('id')->first()?->update(['read_at' => null]);
+        }
     }
 
     /** @param  Builder<Schedule>  $targets  通知する予定の条件 */

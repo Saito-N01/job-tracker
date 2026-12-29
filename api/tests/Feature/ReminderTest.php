@@ -172,11 +172,69 @@ describe('予定の変更', function () {
         Reminder::sole()->update(['read_at' => now()]);
     });
 
-    it('日時を変えると、既読も含めて通知を消し、新しい日時で通知し直せる', function () {
-        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => '2027-01-08T15:00:00+09:00'])->assertOk();
+    // 日本時間で比べていることを確かめるため、UTCでは日付の関係が逆になる時刻も使う。
+    it('別の日に変えると、既読も含めて通知を消し、新しい日時で通知し直せる', function (string $scheduledAt) {
+        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => $scheduledAt])->assertOk();
 
         expect(Reminder::count())->toBe(0)
-            ->and(generateAt('2027-01-05 20:00'))->toBe(1);
+            ->and(generateAt('2027-01-06 07:00'))->toBe(1);
+    })->with([
+        '翌日の昼' => ['2027-01-09T10:00:00+09:00'],
+        'UTCでは同じ日になる翌日' => ['2027-01-09T00:30:00+09:00'],
+    ]);
+
+    it('同じ日の別の時刻に変えると、通知を新しい時刻に直して未読に戻す', function (string $scheduledAt) {
+        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => $scheduledAt])->assertOk();
+
+        $reminder = Reminder::sole();
+        expect($reminder->target_at->equalTo($scheduledAt))->toBeTrue()
+            ->and($reminder->read_at)->toBeNull()
+            ->and(generateAt('2027-01-05 20:00'))->toBe(0);
+    })->with([
+        '午後' => ['2027-01-08T15:00:00+09:00'],
+        'UTCでは前日になる同じ日' => ['2027-01-08T00:30:00+09:00'],
+    ]);
+
+    it('3日前と当日の通知があれば、時刻は両方直し、未読に戻すのは新しいほうだけにする', function () {
+        generateAt('2027-01-08 07:00');
+        Reminder::query()->update(['read_at' => now()]);
+
+        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => '2027-01-08T15:00:00+09:00'])->assertOk();
+
+        $reminders = Reminder::orderBy('id')->get();
+        expect($reminders->every(fn ($reminder) => $reminder->target_at->equalTo(jst('2027-01-08 15:00'))))->toBeTrue()
+            ->and($reminders->map(fn ($reminder) => [$reminder->kind->value, $reminder->read_at === null])->all())
+            ->toBe([['three_days', false], ['today', true]]);
+    });
+
+    it('通知の対象外の予定は、時刻を直しても未読に戻さない', function (string $case) {
+        $case === 'done'
+            ? $this->schedule->update(['done_at' => now()])
+            : $this->application->forceFill(['status' => Status::Closed, 'closed_reason' => ClosedReason::Rejected])->save();
+
+        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => '2027-01-08T15:00:00+09:00'])->assertOk();
+
+        $reminder = Reminder::sole();
+        expect($reminder->target_at->equalTo(jst('2027-01-08 15:00')))->toBeTrue()
+            ->and($reminder->read_at)->not->toBeNull();
+    })->with(['完了した予定' => 'done', '終了した応募の予定' => 'closed']);
+
+    it('同時に別の日へ変えられていても、最新の日時と比べる', function () {
+        // 予定を読んだ直後に、別の操作が翌日へ変えて、その日の通知ができた状態を作る。
+        $interrupted = false;
+        Schedule::retrieved(function () use (&$interrupted) {
+            if (! $interrupted) {
+                $interrupted = true;
+                DB::table('schedules')->update(['scheduled_at' => jst('2027-01-09 10:00')]);
+                DB::table('reminders')->update(['target_at' => jst('2027-01-09 10:00')]);
+            }
+        });
+
+        $this->patchJson("/api/schedules/{$this->schedule->id}", ['scheduled_at' => '2027-01-08T15:00:00+09:00'])->assertOk();
+
+        expect($interrupted)->toBeTrue()
+            ->and($this->schedule->fresh()->scheduled_at->equalTo(jst('2027-01-08 15:00')))->toBeTrue()
+            ->and(Reminder::count())->toBe(0);
     });
 
     it('日時が変わらなければ通知を残す', function (array $input) {
