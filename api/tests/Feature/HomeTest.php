@@ -5,7 +5,6 @@ use App\Enums\Status;
 use App\Models\Application;
 use App\Models\Schedule;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
@@ -15,12 +14,6 @@ beforeEach(function () {
     $this->actingAs($this->user);
     $this->application = Application::factory()->for($this->user)->create(['company_name' => '青空システム']);
 });
-
-/** 日本時間で書いた日時をUTCにする。 */
-function jst(string $time): CarbonImmutable
-{
-    return CarbonImmutable::parse($time, 'Asia/Tokyo')->utc();
-}
 
 function scheduleAt(string $time, array $attributes = []): Schedule
 {
