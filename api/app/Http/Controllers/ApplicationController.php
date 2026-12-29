@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Status;
 use App\Http\Requests\ApplicationIndexRequest;
 use App\Http\Requests\ApplicationRequest;
+use App\Http\Requests\CompareRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Services\StatusService;
@@ -50,6 +51,21 @@ class ApplicationController extends Controller
             'last_page' => $page->lastPage(),
             'total' => $page->total(),
         ]]);
+    }
+
+    public function compare(CompareRequest $request): AnonymousResourceCollection
+    {
+        $ids = $request->ids();
+
+        // 他人の応募か存在しない応募が1件でも混ざれば、どれかは伝えずに全体を404にする。
+        $applications = $request->user()->applications()
+            ->with(['activeHistories', 'nextSchedule'])
+            ->findOrFail($ids)
+            // DBは指定した順では返さないため、選んだ順に並べ直す。
+            ->sortBy(fn (Application $application) => array_search($application->id, $ids, true))
+            ->values();
+
+        return ApplicationResource::collection($applications);
     }
 
     public function store(ApplicationRequest $request, StatusService $service): JsonResponse

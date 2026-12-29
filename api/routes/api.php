@@ -32,6 +32,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/applications', [ApplicationController::class, 'index']);
     Route::post('/applications', [ApplicationController::class, 'store']);
+    Route::get('/applications/compare', [ApplicationController::class, 'compare']);
 
     // 入力の検証より先に持ち主を確かめ、他人の応募には常に404を返す。
     Route::middleware('can:manage,application')->whereNumber('application')->group(function () {
