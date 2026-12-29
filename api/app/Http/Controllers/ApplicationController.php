@@ -9,11 +9,13 @@ use App\Http\Requests\CompareRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Services\StatusService;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class ApplicationController extends Controller
 {
@@ -41,10 +43,10 @@ class ApplicationController extends Controller
             ->orderByDesc('id');
 
         if ($request->validated('view') === 'board') {
-            return ApplicationResource::collection($this->board($query));
+            return ApplicationResource::collection($this->readConsistently(fn () => $this->board($query)));
         }
 
-        $page = $query->paginate(self::PER_PAGE);
+        $page = $this->readConsistently(fn () => $query->paginate(self::PER_PAGE));
 
         return ApplicationResource::collection($page->getCollection())->additional(['meta' => [
             'current_page' => $page->currentPage(),
@@ -58,9 +60,9 @@ class ApplicationController extends Controller
         $ids = $request->ids();
 
         // 他人の応募か存在しない応募が1件でも混ざれば、どれかは伝えずに全体を404にする。
-        $applications = $request->user()->applications()
+        $applications = $this->readConsistently(fn () => $request->user()->applications()
             ->with(['activeHistories', 'nextSchedule'])
-            ->findOrFail($ids)
+            ->findOrFail($ids))
             // DBは指定した順では返さないため、選んだ順に並べ直す。
             ->sortBy(fn (Application $application) => array_search($application->id, $ids, true))
             ->values();
@@ -96,6 +98,20 @@ class ApplicationController extends Controller
         $application->delete();
 
         return response()->noContent();
+    }
+
+    /**
+     * 応募と履歴は別々のSQLで読む。その間に応募が削除されても履歴だけが欠けないよう、
+     * 1つのトランザクションにまとめ、同じ時点の内容を読む(MySQL の REPEATABLE READ)。
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $read
+     * @return T
+     */
+    private function readConsistently(Closure $read): mixed
+    {
+        return DB::transaction($read);
     }
 
     /**
