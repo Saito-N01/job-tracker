@@ -27,6 +27,7 @@ it("設計書の順に項目を並べ、選んだ応募先を横に並べる", a
     "職種", "従業員数", "年収", "勤務地", "働き方", "雇用形態", "年間休日", "平均残業時間",
     "使用技術", "志望度", "良い点", "気になる点", "状態",
   ]);
+  expect(screen.getByText(/色の付いた欄/)).toBeInTheDocument();
   expect(cells("従業員数").map((cell) => cell.textContent)).toEqual(["1,200名", "-"]);
   expect(cells("状態").map((cell) => cell.textContent)).toEqual(["書類選考", "終了 応募見送り"]);
 });
@@ -55,7 +56,10 @@ it("選んだ応募先が削除されていたら、選び直し方を案内す�
   mockApi({ [GET]: { status: 404, body: { message: "見つかりませんでした。" } } });
   render(<Comparison ids="1,2" />);
   expect(await screen.findByRole("alert")).toHaveTextContent("見つかりませんでした。");
-  expect(screen.getByText(/「選択を外す」を押して、選び直してください。/)).toBeInTheDocument();
+  expect(
+    screen.getByText(/一覧で選び直してください。前の選択が残っていれば、先に「選択を外す」を押してください。/),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/色の付いた欄/)).not.toBeInTheDocument();
   expect(screen.getByRole("link", { name: "応募先の一覧へ" })).toHaveAttribute("href", "/applications");
 });
 
