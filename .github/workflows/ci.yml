@@ -73,16 +73,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
       - name: 設定ファイルを用意
         run: |
           cp .env.example .env
           cp api/.env.example api/.env
+      # Next.js の実行ファイルは OS ごとに違うため、web も動かすコンテナの中で入れる
       - name: 依存パッケージを入れる
         run: |
           docker compose run --rm --no-deps api composer install --no-interaction --no-progress
-          npm ci --prefix web
+          docker compose run --rm --no-deps web npm ci
       - name: APP_KEY とテーブルを作る
         run: |
           docker compose run --rm --no-deps api php artisan key:generate
