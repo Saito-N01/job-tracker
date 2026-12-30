@@ -23,3 +23,19 @@ const DATE_TIME = new Intl.DateTimeFormat("ja-JP", {
 export function dateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
 }
+
+/** <input type="datetime-local"> に入れる、日本時間の値。例: 2027-01-08T10:00 */
+export function toJapanInput(iso: string): string {
+  // 日本は夏時間がなく、常に9時間進んでいる。
+  return new Date(Date.parse(iso) + 9 * 60 * 60 * 1000).toISOString().slice(0, 16);
+}
+
+/** 入力された日時を、日本時間として API に送る形にする。 */
+export function fromJapanInput(value: string): string | null {
+  return value ? `${value}+09:00` : null;
+}
+
+/** 志望度(1〜5)を黒い星の数で表す。例: 4 → ★★★★☆ */
+export function stars(level: number): string {
+  return "★".repeat(level) + "☆".repeat(5 - level);
+}

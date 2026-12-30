@@ -131,3 +131,15 @@ it("編集: 今の内容が入り、変えた項目だけを送る。消した�
   await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
   expect(sent("PATCH /api/applications/8")).toEqual([{ salary_min: null, location: "東京" }]);
 });
+
+it("書きかけのまま閉じようとしたら、確認する", async () => {
+  const { actor } = setup({});
+  const leave = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  expect(leave()).toBe(false);
+  await actor.type(label(/^会社名/), "青空");
+  expect(leave()).toBe(true);
+});

@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { api } from "@/lib/api";
 import { goTo } from "@/lib/navigate";
 import type { Reminder, User } from "@/lib/types";
+import { confirmLeave } from "@/lib/unsaved";
 import { useApi } from "@/lib/useApi";
 import { useSubmit } from "@/lib/useSubmit";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "./ErrorMessage";
+import { GuardedLink } from "./GuardedLink";
 import { ReminderPanel } from "./ReminderPanel";
 
 const LINKS = [
@@ -28,10 +29,19 @@ function currentHref(pathname: string): string | undefined {
 
 const ITEM = "border-b-3 border-transparent py-2.5 hover:border-nav-on/50";
 
-export function Header({ user }: { user: User }) {
+interface Props {
+  user: User;
+  /** 変わったら通知を取り直す */
+  remindersVersion: number;
+}
+
+export function Header({ user, remindersVersion }: Props) {
   const pathname = usePathname();
-  // 画面を移るたびに、未読件数を取り直す。
-  const reminders = useApi<{ data: Reminder[]; unread_count: number }>("/reminders", pathname);
+  // 画面を移るたびと、予定を変えたときに、未読件数を取り直す。
+  const reminders = useApi<{ data: Reminder[]; unread_count: number }>(
+    "/reminders",
+    `${pathname} ${remindersVersion}`,
+  );
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const logout = useSubmit();
@@ -44,7 +54,7 @@ export function Header({ user }: { user: User }) {
       <header className="flex flex-wrap items-stretch gap-x-7 bg-nav px-5 text-white">
         <nav aria-label="メイン" className="flex gap-x-7 whitespace-nowrap">
           {LINKS.map(({ href, label }) => (
-            <Link
+            <GuardedLink
               key={href}
               href={href}
               onClick={close}
@@ -52,7 +62,7 @@ export function Header({ user }: { user: User }) {
               className={cn(ITEM, href === current && "border-nav-on")}
             >
               {label}
-            </Link>
+            </GuardedLink>
           ))}
         </nav>
         <button
@@ -73,12 +83,13 @@ export function Header({ user }: { user: User }) {
           <button
             type="button"
             disabled={logout.pending}
-            onClick={() =>
-              logout.submit(async () => {
+            onClick={() => {
+              if (!confirmLeave()) return;
+              void logout.submit(async () => {
                 await api("/logout", { method: "POST" });
                 goTo("/login");
-              })
-            }
+              });
+            }}
             className={cn(ITEM, "disabled:opacity-50")}
           >
             ログアウト

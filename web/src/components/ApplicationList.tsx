@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { STATUS_LABELS } from "@/lib/labels";
@@ -11,6 +11,7 @@ import type { Application } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { ApplicationTable } from "./ApplicationTable";
 import { ErrorMessage } from "./ErrorMessage";
+import { LinkButton } from "./LinkButton";
 
 const SORT_LABELS = { updated_at: "更新が新しい順", created_at: "登録が新しい順", company_name: "会社名順" };
 const DEFAULT_SORT = "updated_at";
@@ -73,9 +74,7 @@ export function ApplicationList() {
         >
           選んだ{selected.length}件を比較
         </Button>
-        <Link href="/applications/new" className={buttonVariants()}>
-          応募先の追加
-        </Link>
+        <LinkButton href="/applications/new">応募先の追加</LinkButton>
       </div>
       <Filters conditions={conditions} onChange={(changes) => router.push(href(changes))} />
       <ErrorMessage error={error} onRetry={reload} />
@@ -102,17 +101,17 @@ export function ApplicationList() {
       {data && data.meta.last_page > 1 && data.data.length > 0 && (
         <nav aria-label="ページ" className="mt-3 flex items-center justify-center gap-3">
           {conditions.page > 1 && (
-            <Link href={href({ page: conditions.page - 1 })} className={buttonVariants({ variant: "outline" })}>
+            <LinkButton variant="outline" href={href({ page: conditions.page - 1 })}>
               前へ
-            </Link>
+            </LinkButton>
           )}
           <span>
             {data.meta.current_page} / {data.meta.last_page}ページ
           </span>
           {conditions.page < data.meta.last_page && (
-            <Link href={href({ page: conditions.page + 1 })} className={buttonVariants({ variant: "outline" })}>
+            <LinkButton variant="outline" href={href({ page: conditions.page + 1 })}>
               次へ
-            </Link>
+            </LinkButton>
           )}
         </nav>
       )}
