@@ -52,6 +52,23 @@ it("数字でない入力は、未入力として捨てずにそのまま送り�
   expect(sent("POST /api/applications")[0].salary_min).toBe("4百");
 });
 
+it.each([
+  ["1,200", 1200],
+  ["１０，０００，０００", 10000000],
+  ["4,5", "4,5"],
+  ["1,20", "1,20"],
+  ["1200,000", "1200,000"],
+  [",400", ",400"],
+])("桁区切りは正しい位置だけ読み替え、打ち間違いを別の数にしない: %s", async (text, expected) => {
+  const { actor, sent, onSaved } = setup({ "POST /api/applications": { status: 201, body: { data: saved } } });
+  await actor.click(screen.getByText("求人の詳細（任意）"));
+  await actor.type(label("従業員数（名）"), text);
+  await actor.click(screen.getByRole("button", { name: "登録する" }));
+
+  await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+  expect(sent("POST /api/applications")[0].employee_count).toBe(expected);
+});
+
 it("422は項目の下に出し、詳細の項目なら開いて、最初の誤りに移る", async () => {
   const { actor, details, onSaved } = setup({
     "POST /api/applications": { status: 422, body: { errors: { salary_max: ["下限以上にしてください。"], cons: ["長すぎます。"] } } },

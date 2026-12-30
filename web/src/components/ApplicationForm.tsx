@@ -19,11 +19,14 @@ const DETAIL_FIELDS = [
 const INITIAL_STATUSES = { considering: STATUS_LABELS.considering, screening: STATUS_LABELS.screening };
 const INTEREST_LEVELS = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5" };
 
-/** 空欄は null。全角の数字と桁区切りは読み替え、数字でなければそのまま送ってサーバーに断ってもらう。 */
+/**
+ * 空欄は null。全角の数字と、3桁ごとの桁区切りは読み替える。
+ * それ以外は、打ち間違いを別の数にしないよう、そのまま送ってサーバーに断ってもらう。
+ */
 function toNumber(text: string): number | string | null {
-  const value = text.normalize("NFKC").replaceAll(",", "").trim();
+  const value = text.normalize("NFKC").trim();
   if (value === "") return null;
-  return /^\d+$/.test(value) ? Number(value) : text;
+  return /^(\d+|\d{1,3}(,\d{3})+)$/.test(value) ? Number(value.replaceAll(",", "")) : text;
 }
 
 function readForm(form: HTMLFormElement): Record<string, unknown> {
