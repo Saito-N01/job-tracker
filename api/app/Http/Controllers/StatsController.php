@@ -25,6 +25,8 @@ class StatsController extends Controller
                 'company_name' => $application->company_name,
                 'status' => $application->status,
                 'closed_reason' => $application->closed_reason,
+                // 応募前の辞退(応募見送り)と、応募後の辞退を画面で区別するため。
+                'reached_status' => $application->reachedStatus(),
                 'screening' => $stats->judge($application, Status::Screening),
                 'interviewing' => $stats->judge($application, Status::Interviewing),
             ]);

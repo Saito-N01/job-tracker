@@ -79,3 +79,24 @@ export interface ApplicationDetail extends Application {
   histories: StatusHistory[];
   schedules: Schedule[];
 }
+
+export interface UpcomingSchedule extends Schedule {
+  company_name: string;
+  status: Status;
+}
+
+/** 書類や面接など、選考の1段階の結果 */
+export type StageResult = "passed" | "failed" | "pending" | "excluded";
+
+export interface PassRate {
+  passed: number;
+  failed: number;
+  /** 百分率。通過も不通過もなければ null */
+  rate: number | null;
+}
+
+export interface StatsRow
+  extends Pick<Application, "id" | "company_name" | "status" | "closed_reason" | "reached_status"> {
+  screening: StageResult;
+  interviewing: StageResult;
+}

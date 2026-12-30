@@ -24,6 +24,15 @@ export function dateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
 }
 
+/** 日本時間の日付が変わるたびに1増える番号。日本は夏時間がなく、常に9時間進んでいる。 */
+const japanDay = (time: number) => Math.floor((time + 9 * 60 * 60 * 1000) / (24 * 60 * 60 * 1000));
+
+/** 今日からの日数。24時間ごとではなく、日本時間の日付で数える。例: 今日、明日、あと3日 */
+export function daysLeft(iso: string, now = new Date()): string {
+  const days = japanDay(Date.parse(iso)) - japanDay(now.getTime());
+  return days === 0 ? "今日" : days === 1 ? "明日" : `あと${days}日`;
+}
+
 /** <input type="datetime-local"> に入れる、日本時間の値。例: 2027-01-08T10:00 */
 export function toJapanInput(iso: string): string {
   // 日本は夏時間がなく、常に9時間進んでいる。
