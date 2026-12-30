@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ApiError } from "./api";
 
 /** 送信中と失敗の状態を持つ。送信中は二度押しできないよう、ボタンを pending で無効にする。 */
@@ -19,7 +19,9 @@ export function useSubmit() {
     }
   }
 
-  return { pending, error, submit, clearError: () => setError(undefined) };
+  const clearError = useCallback(() => setError(undefined), []);
+
+  return { pending, error, submit, clearError };
 }
 
 /**
