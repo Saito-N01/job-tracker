@@ -1,26 +1,92 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Hiragino Sans", "BIZ UDPGothic", "Yu Gothic UI", "Noto Sans JP", sans-serif;
+  --color-nav: var(--nav);
+  --color-nav-on: var(--nav-on);
+  --color-th: var(--th);
+  --color-th-side: var(--th-side);
+  --color-best: var(--best);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  /* 配色「墨と青緑」。色は状態の区別と操作ボタンに絞る(設計書6節)。 */
+  --background: #f5f5f5;
+  --foreground: #1f2023;
+  --card: #ffffff;
+  --card-foreground: #1f2023;
+  --popover: #ffffff;
+  --popover-foreground: #1f2023;
+  --primary: #0b7275;
+  --primary-foreground: #ffffff;
+  --secondary: #e7e7e9;
+  --secondary-foreground: #1f2023;
+  --muted: #efeff0;
+  --muted-foreground: #4b5563;
+  --accent: #efeff0;
+  --accent-foreground: #1f2023;
+  --destructive: #b42318;
+  --border: #c6c6c9;
+  --input: #c6c6c9;
+  --ring: #0b7275;
+  --radius: 3px;
+  --nav: #232427;
+  --nav-on: #5fd0c9;
+  --th: #e7e7e9;
+  --th-side: #efeff0;
+  --best: #d9eeed;
+}
+
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+    font-size: 13px;
+    line-height: 1.5;
+    /* 表で数字の幅をそろえる */
+    font-variant-numeric: tabular-nums;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  /* 部品ごとの指定がない、リンクや上部ナビのボタンに効く */
+  :focus-visible {
+    outline: 2px solid #e0a100;
+    outline-offset: 2px;
+  }
+  html {
+    @apply font-sans;
+  }
 }
