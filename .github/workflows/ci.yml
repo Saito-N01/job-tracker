@@ -41,7 +41,7 @@ jobs:
         run: docker compose logs db
 
   web:
-    name: Web(ESLint・ビルド)
+    name: Web(ESLint・Vitest・ビルド)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
@@ -58,5 +58,6 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       # 型の確認もビルドの中で行われる
       - run: npm run build
