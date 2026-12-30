@@ -13,6 +13,7 @@
   --color-th: var(--th);
   --color-th-side: var(--th-side);
   --color-best: var(--best);
+  --color-ended: var(--ended);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -64,6 +65,8 @@
   --th: #e7e7e9;
   --th-side: #efeff0;
   --best: #d9eeed;
+  /* 終了した応募の進行線 */
+  --ended: #8d8996;
 }
 
 
