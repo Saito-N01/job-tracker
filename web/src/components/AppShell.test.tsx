@@ -118,6 +118,22 @@ describe("通知", () => {
     expect(screen.getByRole("button", { name: "通知 未読2件" })).toBeInTheDocument();
   });
 
+  it("予定が消えていて既読にできなければ、理由を出して一覧も取り直す", async () => {
+    const { routes, actor } = setup({
+      "POST /api/reminders/7/read": { status: 404, body: { message: "見つかりませんでした。" } },
+    });
+    await actor.click(await screen.findByRole("button", { name: "通知 未読2件" }));
+
+    routes["GET /api/reminders"] = {
+      body: { data: [{ ...reminder, id: 8, schedule_title: "書類結果" }], unread_count: 1 },
+    };
+    await actor.click(screen.getAllByRole("button", { name: "既読にする" })[0]);
+
+    expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("見つかりませんでした。");
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  });
+
   it("通知がなければ、そう表示する", async () => {
     const { actor } = setup({ "GET /api/reminders": { body: { data: [], unread_count: 0 } } });
 

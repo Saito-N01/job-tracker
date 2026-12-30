@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { api, type ApiError } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { REMINDER_LABELS } from "@/lib/labels";
 import type { Reminder } from "@/lib/types";
@@ -17,6 +17,17 @@ interface Props {
 
 export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
   const read = useSubmit();
+
+  async function markAsRead(id: number) {
+    try {
+      await api(`/reminders/${id}/read`, { method: "POST" });
+    } catch (error) {
+      // 別のタブで予定が消えた。理由を出し、古い一覧も新しくする。
+      if (error instanceof ApiError && error.status === 404) await onReload();
+      throw error;
+    }
+    await onReload();
+  }
 
   return (
     <section aria-label="通知" className="grid gap-2 border-b bg-card px-5 py-2">
@@ -52,12 +63,7 @@ export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
                   variant="outline"
                   size="sm"
                   disabled={read.pending}
-                  onClick={() =>
-                    read.submit(async () => {
-                      await api(`/reminders/${reminder.id}/read`, { method: "POST" });
-                      await onReload();
-                    })
-                  }
+                  onClick={() => read.submit(() => markAsRead(reminder.id))}
                 >
                   既読にする
                 </Button>
