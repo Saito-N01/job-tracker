@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useRefreshReminders } from "@/lib/reminders";
-import { closedReasonLabel } from "@/lib/status";
 import type { ApplicationDetail as Detail } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { useSubmit } from "@/lib/useSubmit";
@@ -15,7 +14,7 @@ import { JobInfo } from "./JobInfo";
 import { LinkButton } from "./LinkButton";
 import { ScheduleSection } from "./ScheduleSection";
 import { StatusActions } from "./StatusActions";
-import { StatusBadge } from "./StatusBadge";
+import { StatusWithReason } from "./StatusBadge";
 
 export function ApplicationDetail({ id }: { id: string }) {
   const router = useRouter();
@@ -44,7 +43,6 @@ export function ApplicationDetail({ id }: { id: string }) {
   }
 
   const application = data.data;
-  const { status, closed_reason, reached_status } = application;
 
   return (
     <div className="grid gap-4">
@@ -53,8 +51,7 @@ export function ApplicationDetail({ id }: { id: string }) {
         <div className="wrap-anywhere">
           <h1 className="text-lg font-bold">{application.company_name}</h1>
           <p>
-            {application.position} <StatusBadge status={status} />{" "}
-            {closed_reason && closedReasonLabel(closed_reason, reached_status)}
+            {application.position} <StatusWithReason application={application} />
           </p>
         </div>
         <LinkButton href={`/applications/${id}/edit`} variant="outline">

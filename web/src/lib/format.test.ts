@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dash, dateTime, fromJapanInput, salaryRange, stars, toJapanInput } from "./format";
+import { dash, dateTime, daysLeft, fromJapanInput, salaryRange, stars, toJapanInput } from "./format";
 
 it.each([
   [400, 600, "400〜600万円"],
@@ -32,4 +32,14 @@ it.each([
   [5, "★★★★★"],
 ])("志望度 %s は、黒い星の数で表す", (level, text) => {
   expect(stars(level)).toBe(text);
+});
+
+it.each([
+  ["2027-01-07T14:59:00Z", "今日"],
+  ["2027-01-06T15:00:00Z", "今日"],
+  ["2027-01-07T15:00:00Z", "明日"],
+  ["2027-01-10T01:00:00Z", "あと3日"],
+])("%s までの日数は、日本時間の日付で数えて %s", (iso, text) => {
+  // 日本時間では 1/7 の 23:30
+  expect(daysLeft(iso, new Date("2027-01-07T14:30:00Z"))).toBe(text);
 });

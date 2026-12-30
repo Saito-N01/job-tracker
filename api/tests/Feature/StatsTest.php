@@ -122,11 +122,11 @@ describe('内訳', function () {
         $this->getJson('/api/stats')->assertJsonPath('rows', [
             [
                 'id' => $new->id, 'company_name' => '新しい会社', 'status' => 'closed', 'closed_reason' => 'rejected',
-                'screening' => 'failed', 'interviewing' => 'excluded',
+                'reached_status' => 'screening', 'screening' => 'failed', 'interviewing' => 'excluded',
             ],
             [
                 'id' => $old->id, 'company_name' => '古い会社', 'status' => 'screening', 'closed_reason' => null,
-                'screening' => 'pending', 'interviewing' => 'excluded',
+                'reached_status' => 'screening', 'screening' => 'pending', 'interviewing' => 'excluded',
             ],
         ]);
     });
