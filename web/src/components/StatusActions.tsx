@@ -1,3 +1,4 @@
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { advanceLabel, allowedMoves, STAGES } from "@/lib/status";
@@ -16,17 +17,22 @@ export function StatusActions({ application, onReload }: Props) {
   const { pending, error, change } = useChange(onReload);
   const { id, status, histories } = application;
   const moves = allowedMoves(status);
+  // かんばんの「終了」の列に落として移ってきた。
+  const closing = useSearchParams().has("closing");
   // 登録の履歴は取り消せない。
   const canUndo = histories.filter((history) => history.reverted_at === null).length > 1;
 
   // 見ている履歴のIDを一緒に送り、別の画面での変更を上書きしない。
   const send = (action: "transitions" | "undo", body: object = {}) =>
-    change(() =>
-      api(`/applications/${id}/${action}`, {
+    change(async () => {
+      await api(`/applications/${id}/${action}`, {
         method: "POST",
         body: { ...body, expected_history_id: application.latest_history_id },
-      }),
-    );
+      });
+      // 案内の役目は終わり。残すと、終了を取り消したときにまた出る。待つ間に移った別の画面のURLは変えない。
+      const path = `/applications/${id}`;
+      if (closing && window.location.pathname === path) window.history.replaceState(null, "", path);
+    });
 
   return (
     <section aria-label="選考の状態" className="grid gap-3 border bg-card p-3.5">
@@ -51,6 +57,11 @@ export function StatusActions({ application, onReload }: Props) {
       </div>
       {status !== "closed" && (
         <div className="flex flex-wrap gap-2">
+          {closing && (
+            <p role="status" className="w-full bg-best px-2.5 py-1.5">
+              かんばんで「終了」に移したため、この画面を開きました。終了の理由を選んでください。
+            </p>
+          )}
           {moves
             .filter((move) => move.to === "closed")
             .map(({ to, reason, label }) => (
