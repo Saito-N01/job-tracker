@@ -16,3 +16,50 @@ export interface Reminder {
   company_name: string;
   schedule_title: string;
 }
+
+/** 選考の段階。終了はどの段階からでもなるので、段階には含めない。 */
+export type ReachedStatus = "considering" | "screening" | "interviewing" | "offered";
+export type Status = ReachedStatus | "closed";
+export type ClosedReason = "rejected" | "withdrawn" | "declined";
+export type WorkStyle = "onsite" | "hybrid" | "remote";
+export type EmploymentType = "full_time" | "contract" | "dispatch" | "other";
+export type ScheduleType = "casual" | "interview" | "test" | "deadline" | "other";
+
+export interface Schedule {
+  id: number;
+  application_id: number;
+  type: ScheduleType;
+  title: string;
+  scheduled_at: string;
+  done_at: string | null;
+  review_memo: string | null;
+}
+
+export interface Application {
+  id: number;
+  company_name: string;
+  position: string;
+  job_url: string | null;
+  source: string | null;
+  employee_count: number | null;
+  salary_min: number | null;
+  salary_max: number | null;
+  location: string | null;
+  work_style: WorkStyle | null;
+  employment_type: EmploymentType | null;
+  annual_holidays: number | null;
+  overtime_hours: number | null;
+  tech_stack: string | null;
+  interest_level: number | null;
+  pros: string | null;
+  cons: string | null;
+  memo: string | null;
+  status: Status;
+  closed_reason: ClosedReason | null;
+  /** 取り消した分を除き、これまでに到達した最も先の段階 */
+  reached_status: ReachedStatus;
+  latest_history_id: number;
+  next_schedule: Schedule | null;
+  created_at: string;
+  updated_at: string;
+}
