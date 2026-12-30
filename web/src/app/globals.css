@@ -14,6 +14,11 @@
   --color-th-side: var(--th-side);
   --color-best: var(--best);
   --color-ended: var(--ended);
+  --color-considering: var(--considering);
+  --color-screening: var(--screening);
+  --color-interviewing: var(--interviewing);
+  --color-offered: var(--offered);
+  --color-closed: var(--closed);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -67,6 +72,12 @@
   --best: #d9eeed;
   /* 終了した応募の進行線 */
   --ended: #8d8996;
+  /* 状態の区別 */
+  --considering: #6b7280;
+  --screening: #a16207;
+  --interviewing: #1d4ed8;
+  --offered: #15803d;
+  --closed: #9ca3af;
 }
 
 

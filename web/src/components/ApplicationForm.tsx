@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { changedOnly, useFocusFirstError } from "@/lib/form";
+import { stars } from "@/lib/format";
 import { EMPLOYMENT_TYPE_LABELS, STATUS_LABELS, WORK_STYLE_LABELS } from "@/lib/labels";
 import type { Application } from "@/lib/types";
 import { useSubmit } from "@/lib/useSubmit";
@@ -17,7 +19,9 @@ const DETAIL_FIELDS = [
 ] as const;
 
 const INITIAL_STATUSES = { considering: STATUS_LABELS.considering, screening: STATUS_LABELS.screening };
-const INTEREST_LEVELS = { 1: "1", 2: "2", 3: "3", 4: "4", 5: "5" };
+const INTEREST_LEVELS = Object.fromEntries(
+  [1, 2, 3, 4, 5].map((level) => [level, `${stars(level)}（${level}）`]),
+);
 
 /**
  * 空欄は null。全角の数字と、3桁ごとの桁区切りは読み替える。
@@ -52,17 +56,14 @@ export function ApplicationForm({ initial: given, onSaved }: Props) {
     () => initial !== undefined && DETAIL_FIELDS.some((name) => initial[name] !== null),
   );
   const { pending, error, submit } = useSubmit();
-  const formRef = useRef<HTMLFormElement>(null);
+  const formRef = useFocusFirstError(error);
 
-  // 閉じた中のエラーは見えず、入力欄にも移れないため、開いてから最初の誤りに移る。
+  // 閉じた中のエラーは見えず、入力欄にも移れないため、開く。
   const [shownError, setShownError] = useState(error);
   if (error !== shownError) {
     setShownError(error);
     if (error && DETAIL_FIELDS.some((name) => error.errors[name])) setDetailsOpen(true);
   }
-  useEffect(() => {
-    if (error) formRef.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [error]);
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -124,12 +125,5 @@ export function ApplicationForm({ initial: given, onSaved }: Props) {
         {initial ? "保存する" : "登録する"}
       </Button>
     </form>
-  );
-}
-
-/** 変えた項目だけにする。別のタブで変えた、ほかの項目を古い内容で上書きしない。 */
-function changedOnly(values: Record<string, unknown>, initial: Application) {
-  return Object.fromEntries(
-    Object.entries(values).filter(([name, value]) => value !== initial[name as keyof Application]),
   );
 }

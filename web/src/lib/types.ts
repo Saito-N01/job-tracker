@@ -63,3 +63,19 @@ export interface Application {
   created_at: string;
   updated_at: string;
 }
+
+export interface StatusHistory {
+  id: number;
+  /** 登録したときの履歴だけ null */
+  from_status: Status | null;
+  to_status: Status;
+  closed_reason: ClosedReason | null;
+  changed_at: string;
+  reverted_at: string | null;
+}
+
+export interface ApplicationDetail extends Application {
+  /** 取り消した分も含む。古い順 */
+  histories: StatusHistory[];
+  schedules: Schedule[];
+}

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dash, dateTime, salaryRange } from "./format";
+import { dash, dateTime, fromJapanInput, salaryRange, stars, toJapanInput } from "./format";
 
 it.each([
   [400, 600, "400〜600万円"],
@@ -18,4 +18,18 @@ it("未入力は - 、0 はそのまま", () => {
 
 it("日時は日本時間で出す(UTCでは前日になる時刻)", () => {
   expect(dateTime("2027-01-07T15:30:00.000000Z")).toBe("1/8(金) 0:30");
+});
+
+it("入力欄の日時は、端末の設定に関係なく日本時間で読み書きする", () => {
+  expect(toJapanInput("2026-12-31T15:30:00.000000Z")).toBe("2027-01-01T00:30");
+  expect(fromJapanInput("2027-01-01T00:30")).toBe("2027-01-01T00:30+09:00");
+  expect(fromJapanInput("")).toBeNull();
+});
+
+it.each([
+  [1, "★☆☆☆☆"],
+  [4, "★★★★☆"],
+  [5, "★★★★★"],
+])("志望度 %s は、黒い星の数で表す", (level, text) => {
+  expect(stars(level)).toBe(text);
 });

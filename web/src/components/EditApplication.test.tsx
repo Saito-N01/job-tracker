@@ -44,7 +44,7 @@ it("保存した後に戻って元の値に直しても、その変更を送る"
   };
 
   await save("東京", "大阪");
-  await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/applications"));
+  await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/applications/8"));
   await save("大阪", "東京");
 
   await waitFor(() => expect(push).toHaveBeenCalledTimes(2));

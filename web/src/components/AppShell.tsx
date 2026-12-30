@@ -1,6 +1,7 @@
 "use client";
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useCallback, useState, type ReactNode } from "react";
+import { RefreshRemindersContext } from "@/lib/reminders";
 import type { User } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
 import { ErrorMessage } from "./ErrorMessage";
@@ -10,6 +11,8 @@ import { Header } from "./Header";
 export function AppShell({ children }: { children: ReactNode }) {
   const { data, error, reload } = useApi<{ data: User }>("/user");
   const user = data?.data;
+  const [remindersVersion, setRemindersVersion] = useState(0);
+  const refreshReminders = useCallback(() => setRemindersVersion((version) => version + 1), []);
 
   if (!user) {
     return (
@@ -27,13 +30,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     // 別のタブで違う人がログインし直したら、前の人のデータを残さず作り直す。
     <Fragment key={user.id}>
-      <Header user={user} />
+      <Header user={user} remindersVersion={remindersVersion} />
       {user.is_demo && (
         <p className="border-b bg-best px-5 py-1.5">
           デモ環境です。実際の個人情報は入力しないでください。データは24時間で削除されます。
         </p>
       )}
-      <main className="p-5">{children}</main>
+      <RefreshRemindersContext value={refreshReminders}>
+        <main className="p-5">{children}</main>
+      </RefreshRemindersContext>
     </Fragment>
   );
 }

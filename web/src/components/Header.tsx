@@ -28,10 +28,19 @@ function currentHref(pathname: string): string | undefined {
 
 const ITEM = "border-b-3 border-transparent py-2.5 hover:border-nav-on/50";
 
-export function Header({ user }: { user: User }) {
+interface Props {
+  user: User;
+  /** 変わったら通知を取り直す */
+  remindersVersion: number;
+}
+
+export function Header({ user, remindersVersion }: Props) {
   const pathname = usePathname();
-  // 画面を移るたびに、未読件数を取り直す。
-  const reminders = useApi<{ data: Reminder[]; unread_count: number }>("/reminders", pathname);
+  // 画面を移るたびと、予定を変えたときに、未読件数を取り直す。
+  const reminders = useApi<{ data: Reminder[]; unread_count: number }>(
+    "/reminders",
+    `${pathname} ${remindersVersion}`,
+  );
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const logout = useSubmit();
