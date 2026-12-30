@@ -86,8 +86,8 @@ export function KanbanBoard() {
         text: `${dragged.company_name}は「${STATUS_LABELS[dragged.status]}」から「${STATUS_LABELS[to]}」に変えられません。`,
       });
     } else if (to === "closed") {
-      // 終了には理由が必要なので、詳細画面で選ぶ。
-      router.push(`/applications/${dragged.id}`);
+      // 終了には理由が必要なので、詳細画面で選ぶ。closing は、移った理由を詳細画面に出すための印。
+      router.push(`/applications/${dragged.id}?closing=1`);
     } else {
       void move(dragged, target);
     }
@@ -111,9 +111,10 @@ export function KanbanBoard() {
       </div>
       {!data && !loadError && <p role="status">読み込んでいます…</p>}
       {data && (
+        // カードが多くても列の見出しが見えるよう、高さを画面に収めて中を動かす。引いた分は、上の知らせ(2行まで)と下の余白。
         <div
           ref={boardRef}
-          className="grid grid-cols-[repeat(5,minmax(170px,1fr))] gap-2.5 overflow-x-auto"
+          className="grid max-h-[calc(100dvh-5rem)] scroll-pt-10 grid-cols-[repeat(5,minmax(170px,1fr))] gap-2.5 overflow-auto"
         >
           {COLUMNS.map((status) => {
             const cards = data.data.filter((application) => application.status === status);
@@ -129,11 +130,11 @@ export function KanbanBoard() {
                   drop(status);
                 }}
                 className={cn(
-                  "grid min-h-60 content-start gap-2 border-2 border-transparent bg-th p-2",
+                  "grid min-h-60 content-start gap-2 border-2 border-transparent bg-th px-2 pb-2",
                   canDrop(status) && "border-dashed border-primary",
                 )}
               >
-                <h2 className="flex justify-between font-bold">
+                <h2 className="sticky top-0 z-1 flex justify-between bg-th pt-2 font-bold">
                   {STATUS_LABELS[status]}
                   <span>{limited ? `新しい${CLOSED_LIMIT}件` : `${cards.length}件`}</span>
                 </h2>

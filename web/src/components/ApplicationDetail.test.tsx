@@ -13,6 +13,7 @@ const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
   usePathname: () => "/applications/8",
   useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 // テストの next/link は、アプリで動くものと実装が違い、onNavigate を呼ばない。押したら呼ぶだけの代わりを使う。
 vi.mock("next/link", () => ({
@@ -288,6 +289,60 @@ it("予定を消したら、上部の未読件数も新しくなる", async () =
   await userEvent.click(button("削除する"));
 
   expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
+});
+
+describe("かんばんの「終了」の列に落として移ってきたとき", () => {
+  const guide = () => screen.queryByText(/かんばんで「終了」に移したため/);
+  beforeEach(() => window.history.replaceState(null, "", "/applications/8?closing=1"));
+
+  it("移った理由と、次にすることを出す。終了したら消え、取り消しても出ない", async () => {
+    const { routes, actor } = await setup(applicationDetail());
+    expect(guide()).toHaveTextContent("かんばんで「終了」に移したため、この画面を開きました。終了の理由を選んでください。");
+
+    const closed = applicationDetail({ status: "closed", closed_reason: "rejected", latest_history_id: 22 });
+    routes["POST /api/applications/8/transitions"] = () => {
+      routes[GET] = reply(closed);
+      return reply(closed);
+    };
+    await actor.click(button("不合格で終了"));
+    await waitFor(() => expect(guide()).not.toBeInTheDocument());
+    expect(window.location.pathname + window.location.search).toBe("/applications/8");
+
+    routes["POST /api/applications/8/undo"] = () => {
+      routes[GET] = reply(applicationDetail());
+      return reply(applicationDetail());
+    };
+    await actor.click(button("直前の変更を取り消す"));
+    expect(await screen.findByRole("button", { name: "不合格で終了" })).toBeInTheDocument();
+    expect(guide()).not.toBeInTheDocument();
+  });
+
+  it("失敗したら、案内を残す", async () => {
+    const { actor } = await setup(applicationDetail(), {
+      "POST /api/applications/8/transitions": new Error("offline"),
+    });
+    await actor.click(button("不合格で終了"));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(guide()).toBeInTheDocument();
+  });
+
+  it("送信中に別の画面へ移っていたら、そのURLは変えない", async () => {
+    const { actor, calls } = await setup(applicationDetail(), {
+      "POST /api/applications/8/transitions": () => {
+        window.history.replaceState(null, "", "/applications?status=closed");
+        return reply(applicationDetail());
+      },
+    });
+    await actor.click(button("不合格で終了"));
+    await waitFor(() => expect(calls(GET)).toHaveLength(2));
+    expect(window.location.pathname + window.location.search).toBe("/applications?status=closed");
+  });
+
+  it("普通に開いたときは出さない", async () => {
+    window.history.replaceState(null, "", "/applications/8");
+    await setup(applicationDetail());
+    expect(guide()).not.toBeInTheDocument();
+  });
 });
 
 describe("書きかけの予定", () => {

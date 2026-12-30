@@ -166,7 +166,7 @@ describe("ドラッグ", () => {
   it("終了の列に落とすと、理由を選ぶため詳細画面へ移る", async () => {
     const { sent } = await setup([application()]);
     drag("終了");
-    expect(push).toHaveBeenCalledExactlyOnceWith("/applications/1");
+    expect(push).toHaveBeenCalledExactlyOnceWith("/applications/1?closing=1");
     expect(sent()).toEqual([]);
   });
 
