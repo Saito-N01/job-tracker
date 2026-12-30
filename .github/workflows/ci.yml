@@ -61,3 +61,53 @@ jobs:
       - run: npm test
       # 型の確認もビルドの中で行われる
       - run: npm run build
+
+  e2e:
+    name: E2E(Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 設定ファイルを用意
+        run: |
+          cp .env.example .env
+          cp api/.env.example api/.env
+      # Next.js の実行ファイルは OS ごとに違うため、web も動かすコンテナの中で入れる
+      - name: 依存パッケージを入れる
+        run: |
+          docker compose run --rm --no-deps api composer install --no-interaction --no-progress
+          docker compose run --rm --no-deps web npm ci
+      - name: APP_KEY とテーブルを作る
+        run: |
+          docker compose run --rm --no-deps api php artisan key:generate
+          docker compose run --rm api php artisan migrate
+      # Linux では、画面からの処理(www-data)が root の作ったフォルダに書き込めないため
+      - name: 書き込みを許可
+        run: docker compose run --rm --no-deps api chmod -R a+w storage bootstrap/cache
+      - name: アプリを起動
+        run: |
+          docker compose up -d
+          curl --fail --silent --show-error --output /dev/null --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8080/login
+      - name: ブラウザを入れる
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: web
+      - name: テスト
+        run: npm run test:e2e
+        working-directory: web
+      - name: 失敗したらログを出す
+        if: failure()
+        run: |
+          docker compose logs --tail 100
+          tail -n 100 api/storage/logs/laravel.log || true
+      # 画面の動きを後から再生できる記録。データは、テスト用に作った架空のものだけ
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: web/playwright-report/
+          retention-days: 7

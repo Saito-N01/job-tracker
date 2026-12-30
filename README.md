@@ -1,0 +1,176 @@
+# 転職活動管理アプリ
+
+応募先の選考状況と求人の条件を、1か所で比べて管理するWebアプリです。
+
+- **現在の状態**: ローカルで動作します。公開環境はまだありません。
+- **使用技術**: Laravel 13 / PHP 8.5、Next.js 16 / React 19 / TypeScript、MySQL 9.7、Caddy、Docker Compose、GitHub Actions
+- **作り方**: 何を作るかと設計の判断は作者が行い、コードとテストの実装には AI(Claude Code)を使いました。
+
+## できること
+
+| 画面 | 内容 |
+|---|---|
+| ホーム | 今日から7日間の予定と、状態ごとの件数 |
+| 応募先の一覧 | 検索、絞り込み、並べ替え、ページ送り |
+| かんばん | ドラッグかメニューで選考を進める |
+| 詳細 | 状態の変更と取り消し、履歴、予定と振り返り |
+| 比較 | 2〜4件の求人を並べ、最も良い値を強調する |
+| 集計 | 書類と面接の通過率と、数え方の内訳 |
+| 通知 | 予定の3日前と当日に、アプリの中で知らせる |
+
+登録しなくても、架空のデータが入ったデモを試せます。デモの環境は利用者ごとに分かれ、24時間で削除されます。
+
+## 構成
+
+```mermaid
+flowchart LR
+    browser[ブラウザ] --> caddy[Caddy<br>振り分け]
+    caddy -->|/api と /sanctum| api[Laravel<br>API]
+    caddy -->|その他| web[Next.js<br>画面]
+    api --> db[(MySQL)]
+    scheduler[Laravel<br>定期処理] --> db
+```
+
+定期処理は、毎朝7時(日本時間)に予定の通知を作り、1時間ごとに期限の切れたデモを削除します。
+
+## データ
+
+```mermaid
+erDiagram
+    users ||--o{ applications : "応募先を持つ"
+    applications ||--o{ status_histories : "状態の変更を記録する"
+    applications ||--o{ schedules : "予定を持つ"
+    schedules ||--o{ reminders : "通知を作る"
+    users ||--o{ reminders : "通知を受け取る"
+
+    users {
+        bigint id PK
+        string name
+        string email UK
+        string password
+        timestamp demo_expires_at "デモ利用者だけ"
+    }
+    applications {
+        bigint id PK
+        bigint user_id FK
+        string company_name
+        string position
+        string status
+        string closed_reason "終了時だけ"
+        int salary_max "ほかに勤務地、休日、残業など"
+    }
+    status_histories {
+        bigint id PK
+        bigint application_id FK
+        string from_status "登録時は空"
+        string to_status
+        string closed_reason
+        timestamp changed_at
+        timestamp reverted_at "取り消した日時"
+    }
+    schedules {
+        bigint id PK
+        bigint application_id FK
+        string type
+        string title
+        timestamp scheduled_at
+        timestamp done_at
+        text review_memo
+    }
+    reminders {
+        bigint id PK
+        bigint user_id FK
+        bigint schedule_id FK
+        string kind "3日前か当日"
+        timestamp target_at
+        timestamp read_at
+    }
+```
+
+## 設計の理由
+
+- **画面とAPIを同じオリジンにする**: Caddy で振り分けます。ログイン状態は JavaScript から読めない Cookie(HttpOnly)で持ち、CORS の設定も要りません。
+- **状態の変更は履歴に残し、取り消しても消さない**: 取り消しの日時を記録します。通過率は「今の状態」ではなく「取り消されていない履歴で到達した状態」から計算するため、終了した応募も正しく数えられます。
+- **古い画面からの変更を断る**: 状態を変えるとき、見ていた履歴のIDも送ります。別の画面で先に変わっていれば 409 を返し、上書きや二重の変更を防ぎます。
+- **日時はUTCで保存し、日付は日本時間で判定する**: 「今日の予定」や通知が、サーバーや端末の時刻の設定に左右されません。
+- **他人のデータは「存在しない」と同じ応答にする**: 403 ではなく 404 を返し、そのIDのデータがあること自体を教えません。
+- **値の制約をDBにも置く**: 状態の種類や、年収の下限と上限の関係などは、入力の検証に加えて CHECK 制約でも守ります。
+- **テストも MySQL で動かす**: 照合順序や制約の動きが、実際に使うDBと同じになります。
+
+## 起動方法
+
+必要なもの: Docker(Docker Compose を含む)。`.env.example` の値はローカル専用です。
+
+1. 設定ファイルを用意します。
+
+   ```bash
+   cp .env.example .env && cp api/.env.example api/.env
+   ```
+
+2. 依存パッケージを入れます。
+
+   ```bash
+   docker compose run --rm --no-deps api composer install
+   ```
+
+   ```bash
+   docker compose run --rm --no-deps web npm ci
+   ```
+
+3. 鍵とテーブルを作ります。
+
+   ```bash
+   docker compose run --rm --no-deps api php artisan key:generate
+   ```
+
+   ```bash
+   docker compose run --rm api php artisan migrate
+   ```
+
+4. 起動して、<http://localhost:8080> を開きます。
+
+   ```bash
+   docker compose up -d
+   ```
+
+Linux では、起動の前に書き込みの許可も必要です。
+
+```bash
+docker compose run --rm --no-deps api chmod -R a+w storage bootstrap/cache
+```
+
+## テスト
+
+どれも、アプリを起動した状態で実行します。
+
+| 種類 | 対象 | コマンド |
+|---|---|---|
+| Pest | API、権限、状態の遷移、集計 | `docker compose exec api php artisan test` |
+| Vitest | 画面の部品と計算 | `docker compose exec web npm test` |
+| Playwright | デモの開始から登録、状態の変更、取り消し、比較まで | 下の手順 |
+
+Playwright はブラウザを動かすため、Docker の外で実行します(Node.js 24 が必要)。`web` フォルダに移ってから実行します。
+
+```bash
+cd web
+```
+
+最初の1回だけ、テスト用のブラウザを入れます。
+
+```bash
+npx playwright install --only-shell chromium
+```
+
+```bash
+npm run test:e2e
+```
+
+GitHub Actions では、これらに加えて書き方の検査(Pint、ESLint)、型の検査、ビルドを、PRごとに実行します。
+
+## 制限事項
+
+- 公開環境はまだありません。`compose.yaml` は開発用で、本番の設定ではありません。
+- パスワードを忘れたときの画面はありません。管理者がコマンド(`user:password`)で設定し直します。
+- 通知はアプリの中だけで、メールは送りません。
+- 書きかけの内容がある画面から、ブラウザの「戻る」で移るときは、確認が出ません。
+- 動作を確かめたブラウザは Chromium 系だけです。Safari と Firefox は未確認です。
