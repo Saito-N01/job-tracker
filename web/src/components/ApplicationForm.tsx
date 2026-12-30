@@ -7,6 +7,7 @@ import { changedOnly, useFocusFirstError } from "@/lib/form";
 import { stars } from "@/lib/format";
 import { EMPLOYMENT_TYPE_LABELS, STATUS_LABELS, WORK_STYLE_LABELS } from "@/lib/labels";
 import type { Application } from "@/lib/types";
+import { useUnsavedWarning } from "@/lib/unsaved";
 import { useSubmit } from "@/lib/useSubmit";
 import { ErrorMessage } from "./ErrorMessage";
 import { Field, NumberField, SelectField, TextareaField } from "./Field";
@@ -56,6 +57,7 @@ export function ApplicationForm({ initial: given, onSaved }: Props) {
     () => initial !== undefined && DETAIL_FIELDS.some((name) => initial[name] !== null),
   );
   const { pending, error, submit } = useSubmit();
+  const markUnsaved = useUnsavedWarning();
   const formRef = useFocusFirstError(error);
 
   // 閉じた中のエラーは見えず、入力欄にも移れないため、開く。
@@ -87,7 +89,13 @@ export function ApplicationForm({ initial: given, onSaved }: Props) {
   });
 
   return (
-    <form ref={formRef} onSubmit={onSubmit} noValidate className="grid max-w-190 gap-3">
+    <form
+      ref={formRef}
+      onSubmit={onSubmit}
+      onChange={markUnsaved}
+      noValidate
+      className="grid max-w-190 gap-3"
+    >
       <fieldset className="grid gap-3 border bg-card p-3.5 md:grid-cols-2">
         <legend className="px-1.5 font-bold">基本情報</legend>
         <Field label="会社名" required maxLength={100} {...bind("company_name")} />

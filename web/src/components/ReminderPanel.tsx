@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { api, type ApiError } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -7,6 +6,7 @@ import type { Reminder } from "@/lib/types";
 import { useChange } from "@/lib/useSubmit";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "./ErrorMessage";
+import { GuardedLink } from "./GuardedLink";
 
 interface Props {
   reminders?: Reminder[];
@@ -34,13 +34,13 @@ export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
                 reminder.read_at && "text-muted-foreground",
               )}
             >
-              <Link
+              <GuardedLink
                 href={`/applications/${reminder.application_id}`}
                 onClick={onLeave}
                 className="font-bold text-primary hover:underline"
               >
                 {reminder.company_name}
-              </Link>
+              </GuardedLink>
               <p>
                 {REMINDER_LABELS[reminder.kind]}: {dateTime(reminder.target_at)}{" "}
                 {reminder.schedule_title}

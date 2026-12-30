@@ -1,3 +1,5 @@
+import type Link from "next/link";
+import type { ComponentProps } from "react";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,9 +11,20 @@ import { AppShell } from "./AppShell";
 
 const replace = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "8" }),
   usePathname: () => "/applications/8",
   useRouter: () => ({ replace }),
+}));
+// テストの next/link は、アプリで動くものと実装が違い、onNavigate を呼ばない。押したら呼ぶだけの代わりを使う。
+vi.mock("next/link", () => ({
+  default: ({ onNavigate, ...props }: ComponentProps<typeof Link>) => (
+    <a
+      {...(props as ComponentProps<"a">)}
+      onClick={(event) => {
+        event.preventDefault();
+        onNavigate?.({ preventDefault: () => {} });
+      }}
+    />
+  ),
 }));
 beforeEach(() => replace.mockClear());
 
@@ -21,7 +34,7 @@ const button = (name: string) => screen.getByRole("button", { name });
 
 async function setup(detail: Detail, routes: Parameters<typeof mockApi>[0] = {}) {
   const mock = mockApi({ [GET]: reply(detail), ...routes });
-  render(<ApplicationDetail />);
+  render(<ApplicationDetail id="8" />);
   await screen.findByRole("heading", { level: 1 });
   const sent = (key: string) => mock.calls(key).map(([, init]) => JSON.parse(init!.body as string));
   return { ...mock, sent, actor: userEvent.setup() };
@@ -50,7 +63,7 @@ describe("求人の内容", () => {
 
   it("存在しない応募なら、一覧へ案内する", async () => {
     mockApi({ [GET]: { status: 404, body: { message: "見つかりませんでした。" } } });
-    render(<ApplicationDetail />);
+    render(<ApplicationDetail id="8" />);
 
     expect(await screen.findByRole("alert")).toHaveTextContent("見つかりませんでした。");
     expect(screen.getByRole("link", { name: "応募先の一覧へ" })).toHaveAttribute("href", "/applications");
@@ -78,9 +91,31 @@ describe("状態の変更", () => {
     });
     await actor.click(button("面接へ進める"));
 
-    await waitFor(() => expect(screen.queryByRole("button", { name: "面接へ進める" })).not.toBeInTheDocument());
+    await waitFor(() => expect(button("面接へ進める")).toBeDisabled());
     expect(sent("POST /api/applications/8/transitions")).toEqual([{ to: "interviewing", expected_history_id: 21 }]);
     expect(button("内定へ進める")).toBeEnabled();
+  });
+
+  it("進めるボタンと取り消しは位置が変わらない。続けて押しても、別の操作にならない", async () => {
+    const names = () =>
+      within(screen.getByRole("region", { name: "選考の状態" }))
+        .getAllByRole("button").slice(0, 4)
+        .map((item) => [item.textContent, (item as HTMLButtonElement).disabled]);
+    const closed = applicationDetail({ status: "closed", closed_reason: "rejected", latest_history_id: 22 });
+    const { routes, actor } = await setup(applicationDetail(), {
+      "POST /api/applications/8/transitions": () => {
+        routes[GET] = reply(closed);
+        return reply(closed);
+      },
+    });
+    expect(names()).toEqual([
+      ["書類選考へ進める", true], ["面接へ進める", false], ["内定へ進める", false], ["直前の変更を取り消す", false],
+    ]);
+    await actor.click(button("不合格で終了"));
+
+    await waitFor(() => expect(names()).toEqual([
+      ["書類選考へ進める", true], ["面接へ進める", true], ["内定へ進める", true], ["直前の変更を取り消す", false],
+    ]));
   });
 
   it("終了は、理由も送る", async () => {
@@ -104,7 +139,7 @@ describe("状態の変更", () => {
     await actor.click(button("内定へ進める"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("別の画面で変更されています。");
-    expect(screen.queryByRole("button", { name: "面接へ進める" })).not.toBeInTheDocument();
+    expect(button("面接へ進める")).toBeDisabled();
   });
 
   it("直前の変更を取り消せる。登録した直後は取り消せない", async () => {
@@ -247,12 +282,70 @@ it("予定を消したら、上部の未読件数も新しくなる", async () =
       return { status: 204 };
     },
   });
-  render(<AppShell><ApplicationDetail /></AppShell>);
+  render(<AppShell><ApplicationDetail id="8" /></AppShell>);
   expect(await screen.findByRole("button", { name: "通知 未読2件" })).toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "一次面接を削除" }));
   await userEvent.click(button("削除する"));
 
   expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
+});
+
+describe("書きかけの予定", () => {
+  const leavePage = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented ? "確認する" : "そのまま移る";
+  };
+
+  it("書いた後だけ、閉じる前や別の予定を開く前に確認する", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { actor } = await setup(applicationDetail({ schedules: [schedule(), schedule({ id: 6, title: "二次面接" })] }));
+    await actor.click(button("一次面接を編集"));
+    expect(leavePage()).toBe("そのまま移る");
+    await actor.type(screen.getByLabelText("振り返りメモ"), "書きかけ");
+    expect(leavePage()).toBe("確認する");
+
+    await actor.click(button("二次面接を編集"));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText("振り返りメモ")).toHaveValue("書きかけ");
+
+    confirm.mockReturnValue(true);
+    await actor.click(button("二次面接を編集"));
+    expect(screen.getByLabelText(/^予定名/)).toHaveValue("二次面接");
+    expect(screen.getByLabelText("振り返りメモ")).toHaveValue("");
+    expect(leavePage()).toBe("そのまま移る");
+  });
+
+  it("「やめる」は確認せずに閉じ、その後は何も聞かない", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { actor } = await setup(applicationDetail());
+    await actor.click(button("予定を追加"));
+    await actor.type(screen.getByLabelText(/^予定名/), "面談");
+    await actor.click(button("やめる"));
+
+    expect(screen.queryByLabelText(/^予定名/)).not.toBeInTheDocument();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(leavePage()).toBe("そのまま移る");
+  });
+
+  it("リンクとログアウトでも確認し、断ればその場に残る", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { calls } = mockApi({
+      "GET /api/user": { body: { data: { id: 1, name: "山田", email: "a@example.com", is_demo: false } } },
+      "GET /api/reminders": { body: { data: [], unread_count: 0 } },
+      [GET]: reply(applicationDetail()),
+    });
+    render(<AppShell><ApplicationDetail id="8" /></AppShell>);
+    await userEvent.click(await screen.findByRole("button", { name: "予定を追加" }));
+    await userEvent.type(screen.getByLabelText(/^予定名/), "面談");
+
+    await userEvent.click(screen.getByRole("link", { name: "応募先" }));
+    await userEvent.click(screen.getByRole("link", { name: "編集する" }));
+    await userEvent.click(button("ログアウト"));
+    expect(confirm).toHaveBeenCalledTimes(3);
+    expect(calls("POST /api/logout")).toHaveLength(0);
+    expect(screen.getByLabelText(/^予定名/)).toHaveValue("面談");
+  });
 });
 
 describe("応募先の削除", () => {

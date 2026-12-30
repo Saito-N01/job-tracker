@@ -11,5 +11,6 @@ export default defineConfig({
     // テストの結果が、動かす場所の時刻の設定で変わらないようにする。
     env: { TZ: "UTC" },
     unstubGlobals: true,
+    restoreMocks: true,
   },
 });

@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
-import { allowedMoves } from "@/lib/status";
+import { advanceLabel, allowedMoves, STAGES } from "@/lib/status";
 import type { ApplicationDetail } from "@/lib/types";
 import { useChange } from "@/lib/useSubmit";
 import { ErrorMessage } from "./ErrorMessage";
@@ -15,6 +15,7 @@ interface Props {
 export function StatusActions({ application, onReload }: Props) {
   const { pending, error, change } = useChange(onReload);
   const { id, status, histories } = application;
+  const moves = allowedMoves(status);
   // 登録の履歴は取り消せない。
   const canUndo = histories.filter((history) => history.reverted_at === null).length > 1;
 
@@ -33,21 +34,37 @@ export function StatusActions({ application, onReload }: Props) {
         reachedStatus={application.reached_status}
         closedReason={application.closed_reason}
       />
+      {/* 押した後もボタンの位置を変えない。続けて押したときに、別の操作になるのを防ぐ。 */}
       <div className="flex flex-wrap gap-2">
-        {allowedMoves(status).map(({ to, reason, label }) => (
+        {STAGES.map((to) => (
           <Button
-            key={label}
-            variant={to === "closed" ? "outline" : "default"}
-            disabled={pending}
-            onClick={() => send("transitions", { to, closed_reason: reason })}
+            key={to}
+            disabled={pending || !moves.some((move) => move.to === to)}
+            onClick={() => send("transitions", { to })}
           >
-            {label}
+            {advanceLabel(to)}
           </Button>
         ))}
         <Button variant="outline" disabled={pending || !canUndo} onClick={() => send("undo")}>
           直前の変更を取り消す
         </Button>
       </div>
+      {status !== "closed" && (
+        <div className="flex flex-wrap gap-2">
+          {moves
+            .filter((move) => move.to === "closed")
+            .map(({ to, reason, label }) => (
+              <Button
+                key={reason}
+                variant="outline"
+                disabled={pending}
+                onClick={() => send("transitions", { to, closed_reason: reason })}
+              >
+                {label}
+              </Button>
+            ))}
+        </div>
+      )}
       <ErrorMessage error={error} />
     </section>
   );

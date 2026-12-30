@@ -1,15 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useId, useState } from "react";
 import { api } from "@/lib/api";
 import { goTo } from "@/lib/navigate";
 import type { Reminder, User } from "@/lib/types";
+import { confirmLeave } from "@/lib/unsaved";
 import { useApi } from "@/lib/useApi";
 import { useSubmit } from "@/lib/useSubmit";
 import { cn } from "@/lib/utils";
 import { ErrorMessage } from "./ErrorMessage";
+import { GuardedLink } from "./GuardedLink";
 import { ReminderPanel } from "./ReminderPanel";
 
 const LINKS = [
@@ -53,7 +54,7 @@ export function Header({ user, remindersVersion }: Props) {
       <header className="flex flex-wrap items-stretch gap-x-7 bg-nav px-5 text-white">
         <nav aria-label="メイン" className="flex gap-x-7 whitespace-nowrap">
           {LINKS.map(({ href, label }) => (
-            <Link
+            <GuardedLink
               key={href}
               href={href}
               onClick={close}
@@ -61,7 +62,7 @@ export function Header({ user, remindersVersion }: Props) {
               className={cn(ITEM, href === current && "border-nav-on")}
             >
               {label}
-            </Link>
+            </GuardedLink>
           ))}
         </nav>
         <button
@@ -82,12 +83,13 @@ export function Header({ user, remindersVersion }: Props) {
           <button
             type="button"
             disabled={logout.pending}
-            onClick={() =>
-              logout.submit(async () => {
+            onClick={() => {
+              if (!confirmLeave()) return;
+              void logout.submit(async () => {
                 await api("/logout", { method: "POST" });
                 goTo("/login");
-              })
-            }
+              });
+            }}
             className={cn(ITEM, "disabled:opacity-50")}
           >
             ログアウト

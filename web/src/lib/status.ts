@@ -17,10 +17,15 @@ const RULES: Record<Status, { next: Status[]; reasons: ClosedReason[] }> = {
   closed: { next: [], reasons: [] },
 };
 
+/** 進める先の段階。ボタンの位置を変えないよう、進めない段階も同じ順で並べる。 */
+export const STAGES: Status[] = ["screening", "interviewing", "offered"];
+
+export const advanceLabel = (to: Status) => `${STATUS_LABELS[to]}へ進める`;
+
 export function allowedMoves(status: Status): Move[] {
   const { next, reasons } = RULES[status];
   return [
-    ...next.map((to) => ({ to, label: `${STATUS_LABELS[to]}へ進める` })),
+    ...next.map((to) => ({ to, label: advanceLabel(to) })),
     ...reasons.map((reason) => ({
       to: "closed" as const,
       reason,

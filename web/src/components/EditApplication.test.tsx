@@ -8,14 +8,13 @@ import { NewApplication } from "./NewApplication";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({
-  useParams: () => ({ id: "8" }),
   useRouter: () => ({ push, bfcacheId: "a" }),
 }));
 beforeEach(() => push.mockClear());
 
 it("編集中にタブへ戻って取り直しても、入力した内容を消さない", async () => {
   const { routes, calls } = mockApi({ "GET /api/applications/8": { body: { data: application({ id: 8 }) } } });
-  render(<EditApplication />);
+  render(<EditApplication id="8" />);
   const company = await screen.findByLabelText(/^会社名/);
   await userEvent.type(company, "改");
 
@@ -35,7 +34,7 @@ it("保存した後に戻って元の値に直しても、その変更を送る"
       return reply;
     },
   });
-  render(<EditApplication />);
+  render(<EditApplication id="8" />);
   const save = async (from: string, to: string) => {
     await waitFor(() => expect(screen.getByLabelText("勤務地")).toHaveValue(from));
     await userEvent.clear(screen.getByLabelText("勤務地"));
@@ -56,7 +55,7 @@ it("保存した後に戻って元の値に直しても、その変更を送る"
 
 it("存在しない応募なら、理由を出す", async () => {
   mockApi({ "GET /api/applications/8": { status: 404, body: { message: "見つかりませんでした。" } } });
-  render(<EditApplication />);
+  render(<EditApplication id="8" />);
 
   expect(await screen.findByRole("alert")).toHaveTextContent("見つかりませんでした。");
 });

@@ -5,6 +5,7 @@ import { changedOnly, useFocusFirstError } from "@/lib/form";
 import { fromJapanInput, toJapanInput } from "@/lib/format";
 import { SCHEDULE_TYPE_LABELS } from "@/lib/labels";
 import type { Schedule } from "@/lib/types";
+import { useUnsavedWarning } from "@/lib/unsaved";
 import { Field, SelectField, TextareaField } from "./Field";
 
 interface Props {
@@ -20,6 +21,7 @@ export function ScheduleForm({ initial: given, pending, error, onSubmit, onCance
   // 開いた時点の内容で固定する。入力中に取り直しても、比べる元を変えない。
   const [initial] = useState(given);
   const startsAt = initial && toJapanInput(initial.scheduled_at);
+  const markUnsaved = useUnsavedWarning();
   const formRef = useFocusFirstError(error);
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -39,7 +41,13 @@ export function ScheduleForm({ initial: given, pending, error, onSubmit, onCance
   }
 
   return (
-    <form ref={formRef} onSubmit={submit} noValidate className="grid gap-3 py-2 md:grid-cols-2">
+    <form
+      ref={formRef}
+      onSubmit={submit}
+      onChange={markUnsaved}
+      noValidate
+      className="grid gap-3 py-2 md:grid-cols-2"
+    >
       <SelectField
         label="種類"
         name="type"

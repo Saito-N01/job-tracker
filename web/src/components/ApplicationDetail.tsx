@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import { useRefreshReminders } from "@/lib/reminders";
 import { closedReasonLabel } from "@/lib/status";
@@ -17,8 +17,7 @@ import { ScheduleSection } from "./ScheduleSection";
 import { StatusActions } from "./StatusActions";
 import { StatusBadge } from "./StatusBadge";
 
-export function ApplicationDetail() {
-  const { id } = useParams<{ id: string }>();
+export function ApplicationDetail({ id }: { id: string }) {
   const router = useRouter();
   const { data, error, reload } = useApi<{ data: Detail }>(`/applications/${id}`);
   const deletion = useSubmit();

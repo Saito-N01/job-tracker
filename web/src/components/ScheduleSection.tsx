@@ -4,6 +4,7 @@ import { api } from "@/lib/api";
 import { dateTime } from "@/lib/format";
 import { SCHEDULE_TYPE_LABELS } from "@/lib/labels";
 import type { Schedule } from "@/lib/types";
+import { confirmLeave } from "@/lib/unsaved";
 import { useChange } from "@/lib/useSubmit";
 import { cn } from "@/lib/utils";
 import { ConfirmButton } from "./ConfirmButton";
@@ -78,7 +79,7 @@ export function ScheduleSection({ applicationId, schedules, onReload }: Props) {
                       variant="outline"
                       aria-label={`${title}を編集`}
                       disabled={pending}
-                      onClick={() => open(id)}
+                      onClick={() => confirmLeave() && open(id)}
                     >
                       編集・振り返り
                     </Button>
@@ -103,7 +104,12 @@ export function ScheduleSection({ applicationId, schedules, onReload }: Props) {
           onSubmit={(values) => save(`/applications/${applicationId}/schedules`, "POST", values)}
         />
       ) : (
-        <Button variant="outline" className="my-1.5" disabled={pending} onClick={() => open("new")}>
+        <Button
+          variant="outline"
+          className="my-1.5"
+          disabled={pending}
+          onClick={() => confirmLeave() && open("new")}
+        >
           予定を追加
         </Button>
       )}
