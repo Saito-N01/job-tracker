@@ -29,7 +29,12 @@ class AppServiceProvider extends ServiceProvider
             $email = $request->input('email');
             $email = is_string($email) ? Str::lower($email) : '';
 
-            return Limit::perMinute(5)->by($email.'|'.$request->ip());
+            return [
+                // メールアドレスを変えながら大勢のパスワードを試すのを防ぐ。
+                Limit::perMinute(30)->by('ip:'.$request->ip()),
+                // 1人のパスワードを何度も試すのを防ぐ。
+                Limit::perMinute(5)->by($email.'|'.$request->ip()),
+            ];
         });
 
         // 登録はメールアドレスを変えながら繰り返せるため、IPだけで数える。
