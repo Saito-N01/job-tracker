@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dash, dateTime, daysLeft, fromJapanInput, salaryRange, stars, toJapanInput } from "./format";
+import { dash, dateTime, dateTimeWithYear, daysLeft, fromJapanInput, salaryRange, stars, toJapanInput } from "./format";
 
 it.each([
   [400, 600, "400〜600万円"],
@@ -18,6 +18,11 @@ it("未入力は - 、0 はそのまま", () => {
 
 it("日時は日本時間で出す(UTCでは前日になる時刻)", () => {
   expect(dateTime("2027-01-07T15:30:00.000000Z")).toBe("1/8(金) 0:30");
+});
+
+it("年が要るところでは、年から日本時間で出す", () => {
+  expect(dateTimeWithYear("2026-12-31T15:05:00.000000Z")).toBe("2027年1月1日 0:05");
+  expect(dateTimeWithYear("2027-01-05T01:30:00.000000Z")).toBe("2027年1月5日 10:30");
 });
 
 it("入力欄の日時は、端末の設定に関係なく日本時間で読み書きする", () => {

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ScheduleController;
@@ -23,6 +24,10 @@ Route::middleware(RequireSession::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::post('/demo-login', [AuthController::class, 'demoLogin'])->middleware('throttle:demo-login');
 });
+
+// 外部のカレンダーが読むため、ログインではなくURLの文字列で確かめる。
+Route::get('/calendar/{token}.ics', [CalendarFeedController::class, 'calendar'])
+    ->where('token', '[A-Za-z0-9]{48}');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -49,6 +54,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/schedules/{schedule}', [ScheduleController::class, 'update']);
         Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
     });
+
+    Route::get('/calendar-feed', [CalendarFeedController::class, 'show']);
+    Route::post('/calendar-feed', [CalendarFeedController::class, 'store']);
+    Route::delete('/calendar-feed', [CalendarFeedController::class, 'destroy']);
 
     Route::get('/reminders', [ReminderController::class, 'index']);
     Route::post('/reminders/{reminder}/read', [ReminderController::class, 'read'])
