@@ -28,6 +28,7 @@ it("状態ごとの件数から、その状態で絞り込んだ一覧へ移れ�
   mockApi({ "GET /api/home": { body: { upcoming: [], counts } } });
   render(<Home />);
   expect(await screen.findByText("7日以内の予定はありません。")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "カレンダー連携" })).toHaveAttribute("href", "/calendar");
   const list = screen.getByRole("list", { name: "状態ごとの件数" });
   expect(within(list).getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
     ["検討中1件", "/applications?status=considering"],

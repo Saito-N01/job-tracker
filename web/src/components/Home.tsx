@@ -36,7 +36,12 @@ export function Home() {
       {!data && !error && <p role="status">読み込んでいます…</p>}
       {data && (
         <>
-          <h2 className="mb-2 font-bold">今日から7日間の予定</h2>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 className="font-bold">今日から7日間の予定</h2>
+            <Link href="/calendar" className="text-primary hover:underline">
+              カレンダー連携
+            </Link>
+          </div>
           {data.upcoming.length === 0 ? (
             <p>7日以内の予定はありません。</p>
           ) : (

@@ -24,6 +24,20 @@ export function dateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
 }
 
+const DATE_TIME_WITH_YEAR = new Intl.DateTimeFormat("ja-JP", {
+  timeZone: "Asia/Tokyo",
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+/** 前の年のものと区別したいとき用。例: 2027年1月5日 10:30 */
+export function dateTimeWithYear(iso: string): string {
+  return DATE_TIME_WITH_YEAR.format(new Date(iso));
+}
+
 /** 日本時間の日付が変わるたびに1増える番号。日本は夏時間がなく、常に9時間進んでいる。 */
 const japanDay = (time: number) => Math.floor((time + 9 * 60 * 60 * 1000) / (24 * 60 * 60 * 1000));
 
