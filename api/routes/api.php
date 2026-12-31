@@ -27,8 +27,7 @@ Route::middleware(RequireSession::class)->group(function () {
 
 // 外部のカレンダーが読むため、ログインではなくURLの文字列で確かめる。
 Route::get('/calendar/{token}.ics', [CalendarFeedController::class, 'calendar'])
-    ->where('token', '[A-Za-z0-9]{48}')
-    ->middleware('throttle:calendar');
+    ->where('token', '[A-Za-z0-9]{48}');
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);

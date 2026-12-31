@@ -38,10 +38,5 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('demo-login', fn (Request $request) => Limit::perHour(20)
             ->by($request->ip())
             ->response(fn () => throw new DemoUnavailableException));
-
-        // カレンダーのサービスは同じIPから大勢の分を読みに来るため、IPではなくURLごとに数える。
-        // 文字列そのものをキャッシュに残さないよう、ハッシュ値をキーにする。
-        RateLimiter::for('calendar', fn (Request $request) => Limit::perMinute(30)
-            ->by(hash('sha256', $request->route('token'))));
     }
 }

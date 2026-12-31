@@ -8,6 +8,7 @@ use App\Models\Schedule;
 use App\Models\User;
 use App\Services\CalendarFeed;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 uses(RefreshDatabase::class);
@@ -224,11 +225,26 @@ it('同じURLは1分に30回まで', function () {
     foreach (range(1, 30) as $ignored) {
         $this->get($this->path)->assertOk();
     }
-    $this->get($this->path)->assertTooManyRequests();
+    $this->get($this->path)->assertTooManyRequests()->assertHeader('Retry-After');
     $this->get($other)->assertOk();
 
     $this->travel(61)->seconds();
     $this->get($this->path)->assertOk();
+});
+
+it('存在しないURLでは、回数の記録を増やさない', function () {
+    // 毎回違うURLを開かれると、記録だけが増え続けるため。
+    $records = fn () => count(Cache::store()->getStore()->all());
+    $before = $records();
+
+    foreach (['a', 'b', 'c'] as $letter) {
+        $this->get('/api/calendar/'.str_repeat($letter, 48).'.ics')->assertNotFound();
+    }
+    expect($records())->toBe($before);
+
+    // 存在するURLなら記録する。上の確認が、いつも通るだけになっていないかを見る。
+    $this->get($this->path)->assertOk();
+    expect($records())->toBeGreaterThan($before);
 });
 
 it('応募先が増えても、SQLの回数は変わらない', function () {
