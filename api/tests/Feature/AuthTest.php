@@ -3,6 +3,7 @@
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 
 uses(RefreshDatabase::class);
 
@@ -165,6 +166,25 @@ describe('ログイン', function () {
 
         $this->travel(61)->seconds();
         $this->postJson('/api/login', ['email' => 'yamada@example.com', 'password' => 'password'])->assertOk();
+    });
+
+    it('メールアドレスを変えても、同じIPからは1分に30回まで', function () {
+        $attempt = fn (string $name) => $this->postJson('/api/login', ['email' => "{$name}@example.com"]);
+        $records = fn () => count(Cache::store()->getStore()->all());
+
+        foreach (range(1, 30) as $i) {
+            $attempt("user{$i}")->assertUnprocessable();
+        }
+        $before = $records();
+        $attempt('another')->assertTooManyRequests()->assertHeader('Retry-After');
+        // 断った分は記録しない。
+        expect($records())->toBe($before);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5']);
+        $attempt('another')->assertUnprocessable();
+
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])->travel(61)->seconds();
+        $attempt('another')->assertUnprocessable();
     });
 
     it('メールアドレスが文字列でなくてもエラーで落ちない', function () {
