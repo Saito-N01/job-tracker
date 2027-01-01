@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { api, type ApiError } from "@/lib/api";
 import { dateTime } from "@/lib/format";
@@ -6,6 +7,9 @@ import type { Reminder } from "@/lib/types";
 import { useChange } from "@/lib/useSubmit";
 import { ErrorMessage } from "./ErrorMessage";
 import { GuardedLink } from "./GuardedLink";
+
+/** 続けて押したとみなす間隔(ミリ秒)。 */
+const REPEAT_CLICK_MS = 500;
 
 interface Props {
   reminders?: Reminder[];
@@ -16,6 +20,14 @@ interface Props {
 
 export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
   const read = useChange(onReload);
+  const lastRead = useRef(-Infinity);
+
+  function markAsRead(id: number, clickedAt: number) {
+    // 既読にすると次の通知が同じ場所に上がってくる。続けて押した2回目で、それまで既読にしない。
+    if (clickedAt - lastRead.current < REPEAT_CLICK_MS) return;
+    lastRead.current = clickedAt;
+    void read.change(() => api(`/reminders/${id}/read`, { method: "POST" }));
+  }
 
   return (
     <section aria-label="通知" className="grid gap-2 border-b bg-card px-5 py-2">
@@ -45,9 +57,7 @@ export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
                 variant="outline"
                 size="sm"
                 disabled={read.pending}
-                onClick={() =>
-                  read.change(() => api(`/reminders/${reminder.id}/read`, { method: "POST" }))
-                }
+                onClick={(event) => markAsRead(reminder.id, event.timeStamp)}
               >
                 既読にする
               </Button>

@@ -12,15 +12,20 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
+use Throwable;
 
 class ReminderService
 {
     /**
      * 3日後と当日の予定の通知を作り、新しく作った件数を返す。何度実行しても、同じ通知は増えない。
+     *
+     * @throws RuntimeException 1件でも作れなかったとき。残りを作り終えてから投げる。
      */
     public function generate(CarbonImmutable $now): int
     {
         $created = 0;
+        $failed = 0;
 
         foreach (ReminderKind::cases() as $kind) {
             $targets = Schedule::query()
@@ -34,8 +39,18 @@ class ReminderService
                 ->lazyById();
 
             foreach ($schedules as $schedule) {
-                $created += $this->createFor($schedule, $kind, $targets) ? 1 : 0;
+                // 1件の失敗で、ほかの利用者の通知まで止めない。原因はログに残す。
+                try {
+                    $created += $this->createFor($schedule, $kind, $targets) ? 1 : 0;
+                } catch (Throwable $e) {
+                    report($e);
+                    $failed++;
+                }
             }
+        }
+
+        if ($failed > 0) {
+            throw new RuntimeException("通知を{$created}件作り、{$failed}件は失敗しました。");
         }
 
         return $created;
