@@ -29,6 +29,14 @@
         <server name="DB_DATABASE" value="app_test" force="true"/>
         <env name="DB_DATABASE" value="app_test" force="true"/>
         <env name="DB_URL" value=""/>
+        <!-- .env に本物のキーがあっても、テストからは使わない(料金がかかるため) -->
+        <env name="ANTHROPIC_API_KEY" value="" force="true"/>
+        <server name="ANTHROPIC_API_KEY" value="" force="true"/>
+        <env name="ANTHROPIC_MODEL" value="claude-haiku-5-5" force="true"/>
+        <server name="ANTHROPIC_MODEL" value="claude-haiku-5-5" force="true"/>
+        <!-- テストの偽の記録を、開発用のログに混ぜない -->
+        <env name="LOG_CHANNEL" value="null" force="true"/>
+        <server name="LOG_CHANNEL" value="null" force="true"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

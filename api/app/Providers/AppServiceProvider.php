@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use Anthropic\Client;
 use App\Exceptions\DemoUnavailableException;
+use App\Support\Claude;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -16,7 +18,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(Client::class, fn () => Claude::client((string) config('services.anthropic.key')));
     }
 
     /**

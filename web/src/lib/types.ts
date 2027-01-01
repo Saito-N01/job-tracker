@@ -64,6 +64,14 @@ export interface Application {
   updated_at: string;
 }
 
+/** 求人ページの文章から読み取った値。書かれていない項目は null */
+export type JobPosting = {
+  [K in
+    | "company_name" | "position" | "employee_count" | "salary_min" | "salary_max" | "location"
+    | "work_style" | "employment_type" | "annual_holidays" | "overtime_hours" | "tech_stack"
+  ]: Application[K] | null;
+};
+
 export interface StatusHistory {
   id: number;
   /** 登録したときの履歴だけ null */

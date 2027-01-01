@@ -84,7 +84,9 @@ async function toApiError(response: Response): Promise<ApiError> {
 }
 
 /** 利用者向けの日本語は API が返す。Laravel が決めた英語になる場合だけ、ここで言い換える。 */
-function messageFor(status: number, body: { message?: string; errors?: unknown }): string {
+function messageFor(status: number, body: { message?: string; user_message?: string; errors?: unknown }): string {
+  // 429 と 500番台でも、API が見せてよいと決めた理由は伝える。
+  if (body.user_message) return body.user_message;
   if (status >= 500) return "サーバーで問題が起きました。時間をおいて試してください。";
   if (status === 401) return "ログインし直してください。";
   if (status === 419) return "画面を読み込み直してから、もう一度試してください。";

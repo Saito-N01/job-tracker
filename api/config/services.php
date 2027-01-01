@@ -14,6 +14,12 @@ return [
     |
     */
 
+    'anthropic' => [
+        // 空なら、求人ページの読み取りを使えない。
+        'key' => env('ANTHROPIC_API_KEY'),
+        'model' => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

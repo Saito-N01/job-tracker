@@ -56,6 +56,7 @@ return [
         'cons' => '気になる点',
         'memo' => 'メモ',
         'status' => '状態',
+        'text' => '文章',
         'to' => '変更後の状態',
         'closed_reason' => '終了理由',
         'expected_history_id' => '最新の履歴のID',

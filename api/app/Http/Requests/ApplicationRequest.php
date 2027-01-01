@@ -18,20 +18,14 @@ class ApplicationRequest extends FormRequest
         // 編集では、送られた項目だけを確かめる。
         $required = $creating ? ['required'] : ['sometimes', 'required'];
 
+        $posting = self::postingRules();
+
         $rules = [
-            'company_name' => [...$required, 'string', 'max:100'],
-            'position' => [...$required, 'string', 'max:100'],
+            ...$posting,
+            'company_name' => [...$required, ...$posting['company_name']],
+            'position' => [...$required, ...$posting['position']],
             'job_url' => ['nullable', 'string', 'max:2000', 'url:http,https'],
             'source' => ['nullable', 'string', 'max:50'],
-            'employee_count' => ['nullable', 'integer', 'between:0,10000000'],
-            'salary_min' => ['nullable', 'integer', 'between:0,100000'],
-            'salary_max' => ['nullable', 'integer', 'between:0,100000'],
-            'location' => ['nullable', 'string', 'max:100'],
-            'work_style' => ['nullable', Rule::enum(WorkStyle::class)],
-            'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
-            'annual_holidays' => ['nullable', 'integer', 'between:0,366'],
-            'overtime_hours' => ['nullable', 'integer', 'between:0,744'],
-            'tech_stack' => ['nullable', 'string', 'max:5000'],
             'interest_level' => ['nullable', 'integer', 'between:1,5'],
             'pros' => ['nullable', 'string', 'max:5000'],
             'cons' => ['nullable', 'string', 'max:5000'],
@@ -47,6 +41,28 @@ class ApplicationRequest extends FormRequest
         }
 
         return $rules;
+    }
+
+    /**
+     * 求人ページに書かれている項目の決まり。AI が読み取った値の検査にも使う。
+     *
+     * @return array<string, list<mixed>>
+     */
+    public static function postingRules(): array
+    {
+        return [
+            'company_name' => ['string', 'max:100'],
+            'position' => ['string', 'max:100'],
+            'employee_count' => ['nullable', 'integer', 'between:0,10000000'],
+            'salary_min' => ['nullable', 'integer', 'between:0,100000'],
+            'salary_max' => ['nullable', 'integer', 'between:0,100000'],
+            'location' => ['nullable', 'string', 'max:100'],
+            'work_style' => ['nullable', Rule::enum(WorkStyle::class)],
+            'employment_type' => ['nullable', Rule::enum(EmploymentType::class)],
+            'annual_holidays' => ['nullable', 'integer', 'between:0,366'],
+            'overtime_hours' => ['nullable', 'integer', 'between:0,744'],
+            'tech_stack' => ['nullable', 'string', 'max:5000'],
+        ];
     }
 
     /** @return list<callable> */
