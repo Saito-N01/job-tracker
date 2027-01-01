@@ -1,58 +1,32 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# API(Laravel)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+転職活動管理アプリのAPIと定期処理です。アプリの説明、起動方法、設計の理由は、[リポジトリのREADME](../README.md) にあります。
 
-## About Laravel
+## 主なフォルダ
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+| 場所 | 内容 |
+|---|---|
+| [`routes/api.php`](routes/api.php) | APIの一覧。ログインの要否と、持ち主の確認もここで決める |
+| [`routes/console.php`](routes/console.php) | 定期処理の時刻 |
+| [`app/Http`](app/Http) | リクエストの受け取り、入力の検証、返す形 |
+| [`app/Policies`](app/Policies) | データの持ち主かどうかの確認 |
+| [`app/Services`](app/Services) | 状態の変更、集計、通知、デモ、求人の読み取りなどの処理 |
+| [`app/Enums`](app/Enums) | 状態や働き方など、決まった値の一覧 |
+| [`app/Support`](app/Support) | 日本時間の日付、カレンダーの書き出し、Claude API の呼び出し |
+| [`database/migrations`](database/migrations) | テーブルとDBの制約 |
+| [`tests/Feature`](tests/Feature) | APIの入口から確かめるテスト |
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+読み始めるなら、状態の変更を受け持つ [`StatusRules.php`](app/Services/StatusRules.php) と [`StatusService.php`](app/Services/StatusService.php) がおすすめです。
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## よく使うコマンド
 
-## Learning Laravel
+アプリを起動した状態で、リポジトリのいちばん上のフォルダから実行します。
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+| 目的 | コマンド |
+|---|---|
+| テスト | `docker compose exec api php artisan test` |
+| 一部のテスト | `docker compose exec api php artisan test --filter=ReminderTest` |
+| 書き方の検査 | `docker compose exec api ./vendor/bin/pint --test` |
+| 書き方を直す | `docker compose exec api ./vendor/bin/pint` |
+| 利用者を作る | `docker compose exec api php artisan user:create yamada@example.com 山田` |
+| パスワードを設定し直す | `docker compose exec api php artisan user:password yamada@example.com` |
