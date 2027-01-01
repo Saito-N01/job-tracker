@@ -113,7 +113,7 @@ describe('登録', function () {
     it('登録が有効かどうかを返す', function (bool $enabled) {
         config(['app.registration_enabled' => $enabled]);
 
-        $this->getJson('/api/config')->assertOk()->assertExactJson(['registration_enabled' => $enabled]);
+        $this->getJson('/api/config')->assertOk()->assertJsonPath('registration_enabled', $enabled);
     })->with([true, false]);
 });
 

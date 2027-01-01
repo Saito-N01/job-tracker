@@ -4,6 +4,7 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CalendarFeedController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\JobPostingController;
 use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ScheduleController;
 use App\Http\Controllers\StatsController;
@@ -16,7 +17,10 @@ Route::get('/health', function () {
 });
 
 Route::get('/config', function () {
-    return ['registration_enabled' => config('app.registration_enabled')];
+    return [
+        'registration_enabled' => config('app.registration_enabled'),
+        'job_posting_import_enabled' => filled(config('services.anthropic.key')),
+    ];
 });
 
 Route::middleware(RequireSession::class)->group(function () {
@@ -54,6 +58,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/schedules/{schedule}', [ScheduleController::class, 'update']);
         Route::delete('/schedules/{schedule}', [ScheduleController::class, 'destroy']);
     });
+
+    Route::post('/job-postings/extract', [JobPostingController::class, 'extract']);
 
     Route::get('/calendar-feed', [CalendarFeedController::class, 'show']);
     Route::post('/calendar-feed', [CalendarFeedController::class, 'store']);
