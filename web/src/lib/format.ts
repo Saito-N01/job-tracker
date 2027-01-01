@@ -19,9 +19,16 @@ const DATE_TIME = new Intl.DateTimeFormat("ja-JP", {
   minute: "2-digit",
 });
 
-/** 見ている端末の設定に関係なく、日本時間で出す。例: 1/8(金) 10:00 */
-export function dateTime(iso: string): string {
-  return DATE_TIME.format(new Date(iso));
+const YEAR = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Tokyo", year: "numeric" });
+
+/**
+ * 見ている端末の設定に関係なく、日本時間で出す。今年でなければ年も付ける。
+ * 例: 1/8(金) 10:00、2026/12/31(木) 10:00
+ */
+export function dateTime(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const year = YEAR.format(date);
+  return (year === YEAR.format(now) ? "" : `${year}/`) + DATE_TIME.format(date);
 }
 
 const DATE_TIME_WITH_YEAR = new Intl.DateTimeFormat("ja-JP", {

@@ -1,12 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { schedule } from "@/test/application";
 import { mockApi } from "@/test/mockApi";
 import { Home } from "./Home";
-
-// 日付だけを止める。通信の待ち時間は止めない。
-beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-05T01:00:00Z") }));
-afterEach(() => vi.useRealTimers());
 
 const counts = { considering: 1, screening: 2, interviewing: 0, offered: 0, closed: 12 };
 
