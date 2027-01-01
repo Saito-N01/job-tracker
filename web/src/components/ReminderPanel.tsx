@@ -4,7 +4,6 @@ import { dateTime } from "@/lib/format";
 import { REMINDER_LABELS } from "@/lib/labels";
 import type { Reminder } from "@/lib/types";
 import { useChange } from "@/lib/useSubmit";
-import { cn } from "@/lib/utils";
 import { ErrorMessage } from "./ErrorMessage";
 import { GuardedLink } from "./GuardedLink";
 
@@ -23,16 +22,13 @@ export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
       <ErrorMessage error={error} onRetry={onReload} />
       <ErrorMessage error={read.error} />
       {!reminders && !error && <p role="status">読み込んでいます…</p>}
-      {reminders?.length === 0 && <p>通知はありません。</p>}
+      {reminders?.length === 0 && <p>未読の通知はありません。</p>}
       {reminders && reminders.length > 0 && (
         <ul className="max-h-80 divide-y overflow-y-auto">
           {reminders.map((reminder) => (
             <li
               key={reminder.id}
-              className={cn(
-                "flex flex-wrap items-center gap-x-3.5 gap-y-1 py-2",
-                reminder.read_at && "text-muted-foreground",
-              )}
+              className="flex flex-wrap items-center gap-x-3.5 gap-y-1 py-2"
             >
               <GuardedLink
                 href={`/applications/${reminder.application_id}`}
@@ -45,20 +41,16 @@ export function ReminderPanel({ reminders, error, onReload, onLeave }: Props) {
                 {REMINDER_LABELS[reminder.kind]}: {dateTime(reminder.target_at)}{" "}
                 {reminder.schedule_title}
               </p>
-              {reminder.read_at ? (
-                <span>既読</span>
-              ) : (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={read.pending}
-                  onClick={() =>
-                    read.change(() => api(`/reminders/${reminder.id}/read`, { method: "POST" }))
-                  }
-                >
-                  既読にする
-                </Button>
-              )}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={read.pending}
+                onClick={() =>
+                  read.change(() => api(`/reminders/${reminder.id}/read`, { method: "POST" }))
+                }
+              >
+                既読にする
+              </Button>
             </li>
           ))}
         </ul>

@@ -11,7 +11,6 @@ export interface Reminder {
   id: number;
   kind: ReminderKind;
   target_at: string;
-  read_at: string | null;
   application_id: number;
   company_name: string;
   schedule_title: string;

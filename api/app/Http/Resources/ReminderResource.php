@@ -16,7 +16,6 @@ class ReminderResource extends JsonResource
             'id' => $this->id,
             'kind' => $this->kind,
             'target_at' => $this->target_at,
-            'read_at' => $this->read_at,
             'application_id' => $this->schedule->application_id,
             'company_name' => $this->schedule->application->company_name,
             'schedule_title' => $this->schedule->title,
