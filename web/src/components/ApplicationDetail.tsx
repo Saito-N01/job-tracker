@@ -21,6 +21,11 @@ export function ApplicationDetail({ id }: { id: string }) {
   const { data, error, reload } = useApi<{ data: Detail }>(`/applications/${id}`);
   const deletion = useSubmit();
   const refreshReminders = useRefreshReminders();
+  // 予定の変更でも、応募先の終了でも、上部の通知が変わる。
+  const reloadWithReminders = () => {
+    refreshReminders();
+    return reload();
+  };
 
   // 前に読めた内容があっても、消えた応募は出し続けない。
   if (error?.status === 404) {
@@ -58,7 +63,7 @@ export function ApplicationDetail({ id }: { id: string }) {
           編集する
         </LinkButton>
       </div>
-      <StatusActions application={application} onReload={reload} />
+      <StatusActions application={application} onReload={reloadWithReminders} />
       <div className="grid gap-5 md:grid-cols-2 [&_h2]:mb-1.5 [&_h2]:font-bold">
         <section>
           <h2>求人の内容</h2>
@@ -70,10 +75,7 @@ export function ApplicationDetail({ id }: { id: string }) {
             <ScheduleSection
               applicationId={application.id}
               schedules={application.schedules}
-              onReload={() => {
-                refreshReminders();
-                return reload();
-              }}
+              onReload={reloadWithReminders}
             />
           </section>
           <section>

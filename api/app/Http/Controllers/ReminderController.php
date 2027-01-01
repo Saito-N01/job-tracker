@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Status;
 use App\Http\Resources\ReminderResource;
 use App\Models\Reminder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
@@ -15,7 +17,11 @@ class ReminderController extends Controller
     public function index(Request $request): AnonymousResourceCollection
     {
         // 既読は返さないが、行は残す。消すと、毎朝の処理がもう一度動いたときに同じ通知を作ってしまう。
-        $unread = $request->user()->reminders()->whereNull('read_at');
+        $unread = $request->user()->reminders()->whereNull('read_at')
+            // 完了した予定と終了した応募先は、もう知らせなくてよい。元に戻せば、また出る。
+            ->whereHas('schedule', fn (Builder $query) => $query
+                ->whereNull('done_at')
+                ->whereHas('application', fn (Builder $query) => $query->whereNot('status', Status::Closed)));
 
         $reminders = $unread->clone()
             ->with('schedule.application')

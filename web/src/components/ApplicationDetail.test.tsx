@@ -291,6 +291,25 @@ it("予定を消したら、上部の未読件数も新しくなる", async () =
   expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
 });
 
+it("終了したら、上部の未読件数も新しくなる", async () => {
+  const closed = applicationDetail({ status: "closed", closed_reason: "rejected", latest_history_id: 22 });
+  const { routes } = mockApi({
+    "GET /api/user": { body: { data: { id: 1, name: "山田", email: "a@example.com", is_demo: false } } },
+    "GET /api/reminders": { body: { data: [], unread_count: 2 } },
+    [GET]: reply(applicationDetail()),
+    "POST /api/applications/8/transitions": () => {
+      routes[GET] = reply(closed);
+      routes["GET /api/reminders"] = { body: { data: [], unread_count: 1 } };
+      return reply(closed);
+    },
+  });
+  render(<AppShell><ApplicationDetail id="8" /></AppShell>);
+  await screen.findByRole("button", { name: "通知 未読2件" });
+  await userEvent.click(await screen.findByRole("button", { name: "不合格で終了" }));
+
+  expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
+});
+
 describe("かんばんの「終了」の列に落として移ってきたとき", () => {
   const guide = () => screen.queryByText(/かんばんで「終了」に移したため/);
   beforeEach(() => window.history.replaceState(null, "", "/applications/8?closing=1"));

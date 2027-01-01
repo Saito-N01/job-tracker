@@ -108,6 +108,29 @@ describe("通知", () => {
     expect(screen.queryByText(/一次面接/)).not.toBeInTheDocument();
   });
 
+  it("続けて押しても、同じ場所に上がってきた次の通知は既読にしない", async () => {
+    const { routes, calls, actor } = setup({
+      "POST /api/reminders/7/read": { status: 204 },
+      "POST /api/reminders/8/read": { status: 204 },
+    });
+    const clickedAt = vi.spyOn(Event.prototype, "timeStamp", "get").mockReturnValue(1000);
+    await actor.click(await screen.findByRole("button", { name: "通知 未読2件" }));
+    routes["GET /api/reminders"] = {
+      body: { data: [{ ...reminder, id: 8, schedule_title: "書類結果" }], unread_count: 1 },
+    };
+    await actor.click(screen.getAllByRole("button", { name: "既読にする" })[0]);
+    await screen.findByRole("button", { name: "通知 未読1件" });
+
+    const next = screen.getByRole("button", { name: "既読にする" });
+    clickedAt.mockReturnValue(1499);
+    await actor.click(next);
+    expect(calls("POST /api/reminders/8/read")).toHaveLength(0);
+
+    clickedAt.mockReturnValue(1500);
+    await actor.click(next);
+    await waitFor(() => expect(calls("POST /api/reminders/8/read")).toHaveLength(1));
+  });
+
   it("既読にできなければ知らせ、未読のまま残す", async () => {
     const { actor } = setup({ "POST /api/reminders/7/read": new TypeError() });
     await actor.click(await screen.findByRole("button", { name: "通知 未読2件" }));

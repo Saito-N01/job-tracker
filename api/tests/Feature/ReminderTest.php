@@ -12,6 +12,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 
 uses(RefreshDatabase::class);
 
@@ -98,6 +99,23 @@ describe('通知の作成', function () {
         generateAt('2027-01-05 07:00');
 
         expect(fn () => Reminder::sole()->replicate()->save())->toThrow(UniqueConstraintViolationException::class);
+    });
+});
+
+describe('作成の失敗', function () {
+    it('1件失敗しても残りを作り、原因を記録して、失敗として終わる', function () {
+        $first = reminderSchedule('2027-01-05 10:00');
+        $second = reminderSchedule('2027-01-05 11:00');
+        $later = reminderSchedule('2027-01-08 10:00');
+        Exceptions::fake();
+        Reminder::creating(fn (Reminder $reminder) => $reminder->schedule_id === $first->id
+            ? throw new LogicException('わざと失敗')
+            : null);
+
+        expect(fn () => generateAt('2027-01-05 07:00'))->toThrow(RuntimeException::class, '2件作り、1件は失敗');
+
+        expect(Reminder::pluck('schedule_id')->all())->toEqualCanonicalizing([$second->id, $later->id]);
+        Exceptions::assertReported(fn (LogicException $e) => $e->getMessage() === 'わざと失敗');
     });
 });
 
@@ -313,6 +331,26 @@ describe('一覧と既読', function () {
 
         $this->getJson('/api/reminders')->assertJsonPath('data.0.target_at', '2027-01-05T02:00:00.000000Z');
     });
+
+    it('完了した予定と終了した応募先の通知は、一覧にも件数にも出さず、元に戻せばまた出す', function (string $case) {
+        $schedule = reminderSchedule('2027-01-05 10:00');
+        $other = Application::factory()->for($this->user)->create();
+        $kept = Schedule::factory()->for($other)->create(['scheduled_at' => jst('2027-01-05 11:00')]);
+        generateAt('2027-01-05 07:00');
+        $target = $case === '完了' ? $schedule : $this->application;
+        $shown = fn () => $this->getJson('/api/reminders')->json();
+
+        $target->forceFill($case === '完了'
+            ? ['done_at' => now()]
+            : ['status' => Status::Closed, 'closed_reason' => ClosedReason::Rejected])->save();
+        expect($shown()['unread_count'])->toBe(1)
+            ->and(array_column($shown()['data'], 'application_id'))->toBe([$kept->application_id]);
+
+        $target->forceFill($case === '完了'
+            ? ['done_at' => null]
+            : ['status' => Status::Screening, 'closed_reason' => null])->save();
+        expect($shown()['unread_count'])->toBe(2)->and($shown()['data'])->toHaveCount(2);
+    })->with(['完了', '終了']);
 
     it('新しい順で50件まで返す。出ていない分も未読件数に入れ、先のものを既読にすれば出る', function () {
         foreach (range(1, 52) as $minute) {
