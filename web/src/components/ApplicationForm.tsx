@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type SubmitEvent } from "react";
+import { useImperativeHandle, useRef, useState, type Ref, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { fillForm, type FillResult } from "@/lib/fillForm";
 import { changedOnly, useFocusFirstError } from "@/lib/form";
 import { stars } from "@/lib/format";
 import { EMPLOYMENT_TYPE_LABELS, STATUS_LABELS, WORK_STYLE_LABELS } from "@/lib/labels";
-import type { Application } from "@/lib/types";
+import type { Application, JobPosting } from "@/lib/types";
 import { useUnsavedWarning } from "@/lib/unsaved";
 import { useSubmit } from "@/lib/useSubmit";
 import { ErrorMessage } from "./ErrorMessage";
@@ -44,13 +45,19 @@ function readForm(form: HTMLFormElement): Record<string, unknown> {
   );
 }
 
+export interface ApplicationFormHandle {
+  /** 求人ページから読み取った値を入れる。本人が入力した欄は変えない。 */
+  fill: (values: JobPosting) => FillResult;
+}
+
 interface Props {
+  ref?: Ref<ApplicationFormHandle>;
   /** 編集する応募。なければ新規登録 */
   initial?: Application;
   onSaved: (application: Application) => void;
 }
 
-export function ApplicationForm({ initial: given, onSaved }: Props) {
+export function ApplicationForm({ ref, initial: given, onSaved }: Props) {
   // 開いた時点の内容で固定する。入力中に取り直しても、入力を上書きしない。
   const [initial] = useState(given);
   const [detailsOpen, setDetailsOpen] = useState(
@@ -66,6 +73,19 @@ export function ApplicationForm({ initial: given, onSaved }: Props) {
     setShownError(error);
     if (error && DETAIL_FIELDS.some((name) => error.errors[name])) setDetailsOpen(true);
   }
+
+  const filledValues = useRef(new Map<string, string>());
+  useImperativeHandle(ref, () => ({
+    fill(values) {
+      const result = fillForm(formRef.current!, values, filledValues.current);
+      if (result.filled.length > 0) {
+        setDetailsOpen(true);
+        // 値を直接入れても onChange は起きないため、書きかけだと伝える。
+        markUnsaved();
+      }
+      return result;
+    },
+  }));
 
   function onSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();

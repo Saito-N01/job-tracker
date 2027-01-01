@@ -110,6 +110,12 @@ describe("api", () => {
     expect((await failure(api("/user"))).message).toBe(shown);
   });
 
+  it.each([429, 503])("%i でも、API が見せてよいと伝えた理由はそのまま出す", async (status) => {
+    mockApi({ "GET /api/user": { status, body: { message: "x", user_message: "上限に達しました。" } } });
+
+    expect((await failure(api("/user"))).message).toBe("上限に達しました。");
+  });
+
   it("JSONでないエラーでも壊れない", async () => {
     vi.stubGlobal("fetch", async () => new Response("<html>", { status: 502 }));
 

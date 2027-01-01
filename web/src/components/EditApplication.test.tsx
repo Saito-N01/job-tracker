@@ -61,7 +61,10 @@ it("存在しない応募なら、理由を出す", async () => {
 });
 
 it("登録したら一覧に移り、戻ってきても同じ内容が残らない", async () => {
-  mockApi({ "POST /api/applications": { status: 201, body: { data: application() } } });
+  mockApi({
+    "GET /api/config": { body: { job_posting_import_enabled: false } },
+    "POST /api/applications": { status: 201, body: { data: application() } },
+  });
   render(<NewApplication />);
   await userEvent.type(screen.getByLabelText(/^会社名/), "青空");
   await userEvent.click(screen.getByRole("button", { name: "登録する" }));

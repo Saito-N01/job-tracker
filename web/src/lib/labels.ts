@@ -1,5 +1,5 @@
 import type {
-  ClosedReason, EmploymentType, ReminderKind, ScheduleType, StageResult, Status, WorkStyle,
+  ClosedReason, EmploymentType, JobPosting, ReminderKind, ScheduleType, StageResult, Status, WorkStyle,
 } from "./types";
 
 export const REMINDER_LABELS: Record<ReminderKind, string> = {
@@ -26,6 +26,21 @@ export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   contract: "契約社員",
   dispatch: "派遣社員",
   other: "その他",
+};
+
+/** 求人ページから読み取る項目 */
+export const POSTING_LABELS: Record<keyof JobPosting, string> = {
+  company_name: "会社名",
+  position: "職種",
+  employee_count: "従業員数",
+  salary_min: "年収の下限",
+  salary_max: "年収の上限",
+  location: "勤務地",
+  work_style: "働き方",
+  employment_type: "雇用形態",
+  annual_holidays: "年間休日",
+  overtime_hours: "平均残業時間",
+  tech_stack: "使用技術",
 };
 
 export const CLOSED_REASON_LABELS: Record<ClosedReason, string> = {
