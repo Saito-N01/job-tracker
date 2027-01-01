@@ -279,7 +279,6 @@ describe('一覧と既読', function () {
                 'id' => Reminder::where('schedule_id', $schedule->id)->sole()->id,
                 'kind' => 'three_days',
                 'target_at' => '2027-01-08T01:00:00.000000Z',
-                'read_at' => null,
                 'application_id' => $this->application->id,
                 'company_name' => '青空システム',
                 'schedule_title' => '一次面接',
@@ -288,7 +287,7 @@ describe('一覧と既読', function () {
         ]);
     });
 
-    it('既読にすると未読件数が減り、もう一度送っても日時は変わらない', function () {
+    it('既読にすると一覧から消えて未読件数が減り、もう一度送っても日時は変わらない', function () {
         reminderSchedule('2027-01-05 10:00');
         reminderSchedule('2027-01-08 10:00');
         generateAt('2027-01-05 07:00');
@@ -296,26 +295,37 @@ describe('一覧と既読', function () {
 
         $this->travelTo(jst('2027-01-05 08:00'));
         $this->postJson("/api/reminders/{$reminder->id}/read")->assertNoContent();
-        $this->getJson('/api/reminders')->assertJsonPath('unread_count', 1);
+        $this->getJson('/api/reminders')->assertJsonPath('unread_count', 1)
+            ->assertJsonCount(1, 'data')->assertJsonMissing(['id' => $reminder->id]);
 
         $this->travelTo(jst('2027-01-05 09:00'));
         $this->postJson("/api/reminders/{$reminder->id}/read")->assertNoContent();
         expect($reminder->fresh()->read_at->equalTo(jst('2027-01-05 08:00')))->toBeTrue();
     });
 
-    it('未読を先に、新しい順で50件まで返す', function () {
+    it('既読にした後に時刻を変えると、もう一度一覧に出る', function () {
+        $schedule = reminderSchedule('2027-01-05 10:00');
+        generateAt('2027-01-05 07:00');
+        $this->postJson('/api/reminders/'.Reminder::sole()->id.'/read')->assertNoContent();
+        $this->getJson('/api/reminders')->assertJsonCount(0, 'data');
+
+        $this->patchJson("/api/schedules/{$schedule->id}", ['scheduled_at' => '2027-01-05T02:00:00Z'])->assertOk();
+
+        $this->getJson('/api/reminders')->assertJsonPath('data.0.target_at', '2027-01-05T02:00:00.000000Z');
+    });
+
+    it('新しい順で50件まで返す。出ていない分も未読件数に入れ、先のものを既読にすれば出る', function () {
         foreach (range(1, 52) as $minute) {
             reminderSchedule('2027-01-05 10:'.str_pad((string) $minute, 2, '0', STR_PAD_LEFT));
         }
         generateAt('2027-01-05 07:00');
         $ids = Reminder::orderBy('id')->pluck('id');
-        // 最も古い1件だけを未読で残す。
+
+        $data = $this->getJson('/api/reminders')->assertJsonPath('unread_count', 52)->json('data');
+        expect(array_column($data, 'id'))->toBe($ids->reverse()->take(50)->values()->all());
+
         Reminder::where('id', '!=', $ids->first())->update(['read_at' => now()]);
-
-        $data = $this->getJson('/api/reminders')->assertJsonPath('unread_count', 1)->assertJsonCount(50, 'data');
-
-        expect($data->json('data.0.id'))->toBe($ids->first())
-            ->and($data->json('data.1.id'))->toBe($ids->last());
+        $this->getJson('/api/reminders')->assertJsonPath('unread_count', 1)->assertJsonPath('data.0.id', $ids->first());
     });
 
     it('通知が増えてもSQLの回数は変わらない', function () {

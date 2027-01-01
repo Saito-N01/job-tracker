@@ -15,7 +15,6 @@ const reminder: Reminder = {
   id: 7,
   kind: "three_days",
   target_at: "2027-01-08T01:00:00.000000Z",
-  read_at: null,
   application_id: 3,
   company_name: "青空システム",
   schedule_title: "一次面接",
@@ -87,7 +86,7 @@ describe("AppShell", () => {
 });
 
 describe("通知", () => {
-  it("開くと一覧が出て、既読にすると未読件数が減る", async () => {
+  it("開くと一覧が出て、既読にすると一覧から消えて未読件数が減る", async () => {
     const { routes, calls, actor } = setup({ "POST /api/reminders/7/read": { status: 204 } });
     const bell = await screen.findByRole("button", { name: "通知 未読2件" });
     expect(bell).toHaveAttribute("aria-expanded", "false");
@@ -99,13 +98,14 @@ describe("通知", () => {
     expect(within(first).getByRole("link", { name: "青空システム" })).toHaveAttribute("href", "/applications/3");
 
     routes["GET /api/reminders"] = {
-      body: { data: [{ ...reminder, read_at: "2027-01-05T00:00:00Z" }], unread_count: 1 },
+      body: { data: [{ ...reminder, id: 8, schedule_title: "書類結果" }], unread_count: 1 },
     };
     await actor.click(within(first).getByRole("button", { name: "既読にする" }));
 
     expect(await screen.findByRole("button", { name: "通知 未読1件" })).toBeInTheDocument();
     expect(calls("POST /api/reminders/7/read")).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "既読にする" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.queryByText(/一次面接/)).not.toBeInTheDocument();
   });
 
   it("既読にできなければ知らせ、未読のまま残す", async () => {
@@ -139,7 +139,7 @@ describe("通知", () => {
 
     await actor.click(await screen.findByRole("button", { name: "通知" }));
 
-    expect(screen.getByText("通知はありません。")).toBeInTheDocument();
+    expect(screen.getByText("未読の通知はありません。")).toBeInTheDocument();
   });
 
   it("通知だけ読み込めなくても、画面は使える", async () => {

@@ -14,16 +14,18 @@ class ReminderController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
-        $reminders = $request->user()->reminders()
+        // 既読は返さないが、行は残す。消すと、毎朝の処理がもう一度動いたときに同じ通知を作ってしまう。
+        $unread = $request->user()->reminders()->whereNull('read_at');
+
+        $reminders = $unread->clone()
             ->with('schedule.application')
-            // 未読を先にする。上限を超えて出ない未読も、先のものを既読にすれば出てくる。
-            ->orderByRaw('read_at is null desc')
+            // 上限を超えて出ない分も、先のものを既読にすれば出てくる。
             ->orderByDesc('id')
             ->limit(self::LIMIT)
             ->get();
 
         return ReminderResource::collection($reminders)->additional([
-            'unread_count' => $request->user()->reminders()->whereNull('read_at')->count(),
+            'unread_count' => $unread->count(),
         ]);
     }
 
